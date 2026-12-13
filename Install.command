@@ -1,0 +1,39 @@
+#!/bin/bash
+# 交互入口。自动化请使用 WorkBuddy.command。
+set -u
+cd "$(dirname "$0")" || exit 1
+
+if [[ "$#" -gt 0 ]]; then exec /bin/bash ./WorkBuddy.command "$@"; fi
+if [[ ! -t 0 ]]; then
+  echo "非交互运行请使用 bash WorkBuddy.command --check 或 --install。"
+  exit 64
+fi
+cat <<'MENU'
+TizzyQ Dot 3.3
+
+  1  安装 iPhone 和手表应用
+     先检查源码，再用 Xcode 自动签名。可能向 Apple 注册设备和应用标识。
+     只连接你准备安装的 iPhone，解锁并信任这台 Mac。
+  2  构建并启动 Mac 端（健康日记和遥控）
+  3  仅检查源码与未签名构建
+  4  在 Xcode 中手动选择团队和设备
+  5  只读检查 iPhone 和 Apple Watch 的版本、配对与开发者模式
+  q  退出
+
+MENU
+printf '请输入选项并按回车键。'
+IFS= read -r choice || exit 1
+case "$choice" in
+  1) option=--install ;;
+  2) option=--mac ;;
+  3) option=--check ;;
+  4) option=--open ;;
+  5) option=--devices ;;
+  q|Q|"") exit 0 ;;
+  *) echo "未识别此选项。"; exit 64 ;;
+esac
+/bin/bash ./WorkBuddy.command "$option"
+status=$?
+printf '\n按回车键结束。'
+IFS= read -r _ || true
+exit "$status"

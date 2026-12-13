@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>TizzyQ Dot</string>
+	<key>CFBundleName</key>
+	<string>TizzyQ Dot</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>按你勾选的项目读取当天的步数、步行和跑步距离、活动能量、锻炼时长或心率，供你在本机查看汇总。发送给模型或分享到 Mac 时将另外确认。</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>用于听写对话和画图草稿。你主动接通实时语音后，未静音的通话音频将持续发送给 OpenAI 进行对话，挂断即停止。</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>将你的语音转成文字。优先由本机识别，设备不支持时可能发送给 Apple。确认发送后才会把文字提交给 OpenAI。</string>
+</dict>
+</plist>

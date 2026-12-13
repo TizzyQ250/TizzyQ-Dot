@@ -1,0 +1,10 @@
+// 如需修改签名，请在工程根目录新建 Personal.xcconfig，按需填写以下两项。
+// TEAM_ID 填 Apple 开发团队的标识。BUNDLE_PREFIX 只填前缀，勿重复加上 WristPad。
+TEAM_ID =
+BUNDLE_PREFIX = com.local.wristpad4ebf29aa
+// 默认构建包含 HealthKit 只读汇总。仅在签名受限时将这两项在 Personal.xcconfig 中留空。
+DOT_ENTITLEMENTS = Phone/Health.entitlements
+DOT_HEALTH_FLAG = DOT_HEALTH
+#include? "Personal.xcconfig"
+
+DEVELOPMENT_TEAM = $(TEAM_ID)

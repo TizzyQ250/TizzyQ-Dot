@@ -1,0 +1,4 @@
+.local-build/
+Personal.xcconfig
+xcuserdata/
+.DS_Store

@@ -1,0 +1,13 @@
+请在我的 2020 款 Intel MacBook Pro 上部署 TizzyQ Dot 3.3.0。找到 TizzyQ-Dot-3.3.zip，若尚未解压，请解压到独立目录，保留旧工程和我修改的源码。进入 TizzyQ-Dot-3.3，核对 TizzyQ Dot.xcodeproj、Shared/LiveCall.swift、Phone/LiveSocket.swift、Phone/ProjectPanel.swift 和 Phone/HealthPanel.swift。先读「先读我.html」、README.md 和 WorkBuddy.command。
+
+运行 bash WorkBuddy.command --devices。我的 iPhone 是 iOS 27.2.1，Apple Watch Ultra 3 是 watchOS 27.2.1（24S132）。报告 Xcode 实际识别的版本、配对和开发者模式，不输出设备号。Intel Mac 使用兼容的 Xcode 26 系列，SDK 与真机版本可以不同。若手表未单独列出，先检查配对手机。
+
+确认是同一套旧版安装且新目录缺少 Personal.xcconfig 时，沿用旧工程的同名签名配置，保留应用标识和团队，不复制其他旧源码。如有多台候选手机或多个可选签名团队，请让我选择。确认目标 iPhone 后执行 bash WorkBuddy.command --install。它会运行离线测试和无签名构建，再由 Xcode 签名并安装到目标手机。如有问题，在本地查看 .local-build 日志，修复工程内的问题并复测。签名失败时检查团队、应用标识、只读 HealthKit 和设备支持，不要静默关闭健康功能。
+
+遇到登录、信任、团队选择、注册设备或开发者模式时，打开对应界面并说明要点哪里。请勿代填密码、验证码、API 密钥，或代我授权麦克风、语音识别与健康权限。不要读取我的 ChatGPT 会话、导出文件、剪贴板或真实健康记录。仅让 Apple 签名工具按需使用开发证书，不要提取钥匙串中的密码或密钥。不要把证书、密钥、原始日志、设备标识或个人资料发到聊天里。
+
+安装后，核对 iPhone 和内嵌 Watch App 构建产物均为 3.3.0 (7)，并检查 NSMicrophoneUsageDescription，同时核对 iPhone 的 NSSpeechRecognitionUsageDescription 和 NSHealthShareUsageDescription。指导我在 iPhone 的 Watch App 中检查或安装手表端，验证配对状态。运行 bash WorkBuddy.command --mac，检查 Mac 的「健康日记」和遥控入口。可用虚构数字做本机健康汇总测试。
+
+只做离线或无付费请求的验证。检查 GPT 模型列表、打字、听写、朗读、联网查、画图确认页、通话和项目入口。在手表「工具 → 通话自检」检查手机配对往返时间、手机前台状态和密钥配置提示。自检无须填写密钥，没有密钥时记录相应提示即可。检查两端的「原生 Dot」和「模型和声音」中的接话选项，不要更改已保存的设置。不要点「通话」「实时通话」「同意并接通」「重新接通」，曾经同意的设备可能直接接通并发送音频。不要录音、刷新在线模型、试听、发送问题、生成图片、打开私人链接、启用项目资料、转交任务、填写 Dot 邮箱、发送邮件或向外分享。联网与付费测试均由我亲自决定并操作。
+
+请告诉我如何在 iPhone 的「模型和声音」中自行配置密钥。说明手表「通话」需要两端保持前台，每次最长 10 分钟。告诉我如何用「挂断并写给 Dot」起草任务。请区分 ChatGPT 官方 App 的原生 Dot 通话、本人核对发送的 Dot 任务邮件和「项目」里的 GPT 或对话书签。项目摘录需单独确认，不自动同步。最后按 iPhone、手表、Mac、通话、打字与语音、项目、联网、画图和健康列出实际通过、失败及未验证的项目。区分模拟测试、安装结果和真机验证。

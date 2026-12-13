@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TizzyQ Dot 3.3.0 · 从 Mac 安装 TizzyQ 到手表</title>
+<style>
+:root{color-scheme:light;--ink:#211a34;--muted:#5f576f;--violet:#6446b1}
+*{box-sizing:border-box}body{margin:0;background:#f7f6fc;color:var(--ink);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",sans-serif}main{max-width:810px;margin:32px auto 60px;padding:0 20px}
+header{background:radial-gradient(ellipse at right top,#574881,#2a2245 60%,#201a34);color:white;display:flex;flex-wrap:wrap;gap:20px;align-items:center;padding:28px 30px;border-radius:24px}header img{width:94px;border-radius:50%;box-shadow:0 5px 14px #16083255}header small{font-size:14px;color:#8ff6d3;font-weight:600}
+h1{font-size:clamp(24px,4vw,33px);line-height:1.35;margin:4px 0 6px}header p{margin:0;font-size:14px;color:#e8defd}
+h2{font-size:21px;line-height:1.45;margin:1.5em 0 .65em;letter-spacing:.01em}p{margin:.5em 0}a{color:var(--violet);text-underline-offset:3px}a:hover{color:#372579}
+b,strong{font-weight:650}code,kbd{font: .93em ui-monospace,monospace;color:#422582;background:#ece7fb;border-radius:5px;padding:2px 5px;overflow-wrap:anywhere}
+.steps{list-style:none;padding:0;counter-reset:step}.steps li{position:relative;counter-increment:step;background:#fff;padding:16px 18px 16px 62px;margin:12px 0;border:1px solid #ebe6f4;border-radius:17px}.steps li:before{content:counter(step);position:absolute;left:17px;top:17px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#51359e;background:#e9e2ff;font-size:16px;font-weight:700}
+li>p{font-size:15px;color:var(--muted);margin:.3em 0}.callout{padding:16px 19px;background:#e0f6ee;border-radius:16px;font-size:15px;color:#12483b}
+table{width:100%;border-spacing:0;background:white;border-radius:15px;overflow:hidden}td,th{text-align:left;vertical-align:top;padding:10px 14px;font-size:15px;border-bottom:1px solid #f0edf7}th{width:32%;color:#503c89}
+summary{cursor:pointer;font-weight:650}details{border-bottom:1px solid #ded7ef;padding:11px 2px;color:#403753}details p,footer{font-size:14px;color:var(--muted)}footer{padding-top:20px}footer a{white-space:nowrap}
+@media(max-width:500px){main{margin:16px auto;padding:0 14px}header{padding:21px;gap:13px}header img{width:74px}td,th{padding:9px}.steps li{padding:14px 14px 14px 49px}.steps li:before{left:11px;top:14px;width:26px;height:26px}}
+@media print{main{margin:0 auto}body{background:white}header{background:white;color:black}header p,header small{color:#333}.steps li,tr,details{break-inside:avoid}}
+
+.copy{white-space:pre-wrap;background:#242039;color:#fcfaff;padding:17px 20px;border-radius:14px;font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",sans-serif;overflow-wrap:anywhere;margin:10px 0 0}
+button,.download{font:600 15px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",sans-serif;cursor:pointer;border:none;background:#6145b0;color:#fff;border-radius:24px;padding:12px 20px;text-decoration:none}a.download:hover{color:white;background:#422d81}
+.cta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 15px;justify-content:space-between;margin-top:18px}.cta h2{margin:0}
+.fine{font-size:14px;color:#655977}.viewport{max-height:180px;overflow:auto}
+@media print{.viewport{max-height:none}button,.download{display:none}}
+nav{display:flex;gap:9px 17px;flex-wrap:wrap;margin-top:18px;font-size:15px}nav a{font-weight:600}html{scroll-padding-top:12px}code{overflow-wrap:anywhere}.steps .small{font-size:14px}h2[id]{scroll-margin:8px}td,th{overflow-wrap:anywhere}
+</style></head><body><main>
+<header><img alt="TizzyQ 挥手" src="Watch/Assets.xcassets/AppIcon.appiconset/Watch-1024@1x.png">
+<div><small>TizzyQ Dot　/　3.3.0</small><h1>从 Mac 安装到你的 Ultra 3</h1><p>手表自检、三档接话速度、长对话摘录和原生 Dot 任务草稿。</p></div></header>
+<!--CLOUD-->
+<nav aria-label="快速定位"><a href="#native">原生 Dot</a>　<a href="#voice">手表通话</a>　<a href="#project">接续项目</a>　<a href="#copy">安装指令</a></nav>
+<div class="cta"><h2>交给 Mac 上的 WorkBuddy</h2><button id="copy" type="button">复制部署指令</button></div>
+<p>下载并解压 <b>TizzyQ-Dot-3.3.zip</b>，请把整个文件夹放在 Mac 本地。用数据线连接与 Ultra 3 配对的 iPhone，解锁并信任电脑。将下面的指令复制给有权访问该文件夹的本机 WorkBuddy。</p>
+<pre class="copy viewport" id="command">请在我的 2020 款 Intel MacBook Pro 上部署 TizzyQ Dot 3.3.0。找到 TizzyQ-Dot-3.3.zip，若尚未解压，请解压到独立目录，保留旧工程和我修改的源码。进入 TizzyQ-Dot-3.3，核对 TizzyQ Dot.xcodeproj、Shared/LiveCall.swift、Phone/LiveSocket.swift、Phone/ProjectPanel.swift 和 Phone/HealthPanel.swift。先读「先读我.html」、README.md 和 WorkBuddy.command。
+
+运行 bash WorkBuddy.command --devices。我的 iPhone 是 iOS 27.2.1，Apple Watch Ultra 3 是 watchOS 27.2.1（24S132）。报告 Xcode 实际识别的版本、配对和开发者模式，不输出设备号。Intel Mac 使用兼容的 Xcode 26 系列，SDK 与真机版本可以不同。若手表未单独列出，先检查配对手机。
+
+确认是同一套旧版安装且新目录缺少 Personal.xcconfig 时，沿用旧工程的同名签名配置，保留应用标识和团队，不复制其他旧源码。如有多台候选手机或多个可选签名团队，请让我选择。确认目标 iPhone 后执行 bash WorkBuddy.command --install。它会运行离线测试和无签名构建，再由 Xcode 签名并安装到目标手机。如有问题，在本地查看 .local-build 日志，修复工程内的问题并复测。签名失败时检查团队、应用标识、只读 HealthKit 和设备支持，不要静默关闭健康功能。
+
+遇到登录、信任、团队选择、注册设备或开发者模式时，打开对应界面并说明要点哪里。请勿代填密码、验证码、API 密钥，或代我授权麦克风、语音识别与健康权限。不要读取我的 ChatGPT 会话、导出文件、剪贴板或真实健康记录。仅让 Apple 签名工具按需使用开发证书，不要提取钥匙串中的密码或密钥。不要把证书、密钥、原始日志、设备标识或个人资料发到聊天里。
+
+安装后，核对 iPhone 和内嵌 Watch App 构建产物均为 3.3.0 (7)，并检查 NSMicrophoneUsageDescription，同时核对 iPhone 的 NSSpeechRecognitionUsageDescription 和 NSHealthShareUsageDescription。指导我在 iPhone 的 Watch App 中检查或安装手表端，验证配对状态。运行 bash WorkBuddy.command --mac，检查 Mac 的「健康日记」和遥控入口。可用虚构数字做本机健康汇总测试。
+
+只做离线或无付费请求的验证。检查 GPT 模型列表、打字、听写、朗读、联网查、画图确认页、通话和项目入口。在手表「工具 → 通话自检」检查手机配对往返时间、手机前台状态和密钥配置提示。自检无须填写密钥，没有密钥时记录相应提示即可。检查两端的「原生 Dot」和「模型和声音」中的接话选项，不要更改已保存的设置。不要点「通话」「实时通话」「同意并接通」「重新接通」，曾经同意的设备可能直接接通并发送音频。不要录音、刷新在线模型、试听、发送问题、生成图片、打开私人链接、启用项目资料、转交任务、填写 Dot 邮箱、发送邮件或向外分享。联网与付费测试均由我亲自决定并操作。
+
+请告诉我如何在 iPhone 的「模型和声音」中自行配置密钥。说明手表「通话」需要两端保持前台，每次最长 10 分钟。告诉我如何用「挂断并写给 Dot」起草任务。请区分 ChatGPT 官方 App 的原生 Dot 通话、本人核对发送的 Dot 任务邮件和「项目」里的 GPT 或对话书签。项目摘录需单独确认，不自动同步。最后按 iPhone、手表、Mac、通话、打字与语音、项目、联网、画图和健康列出实际通过、失败及未验证的项目。区分模拟测试、安装结果和真机验证。</pre>
+<p class="fine" id="copyStatus" aria-live="polite">完整指令也保存在压缩包内的 WorkBuddy.txt。只有在本机运行安装命令时才会尝试签名和安装。</p>
+<p class="callout"><b>已安装旧版时</b>　请保留原来的文件夹。若旧版保存过其他服务的密钥，请在升级前用旧版设置删除不再需要的密钥。新版不会读取或迁移其他服务的凭据。如果上一版是通过脚本安装的，把旧工程的 <code>Personal.xcconfig</code> 复制到新版根目录，再安装。不要把旧版工程文件覆盖到新版。</p><h2>你的 27.2.1 设备</h2>
+<p><b>Apple Watch Ultra 3 · watchOS 27.2.1（24S132）</b><br><b>iPhone · iOS 27.2.1</b></p>
+<p>以上是你提供的版本，可在 <a href="https://developer.apple.com/news/releases/">Apple 发布记录</a>核对。打开 <code>Install.command</code> 选 5，或让 WorkBuddy 执行 <code>bash WorkBuddy.command --devices</code>，读取本机 Xcode 识别的设备信息。检查不会签名或安装程序，不输出设备名称与唯一标识。未列出手表时，请到 iPhone 的 Watch App 检查安装情况。</p>
+<p>Intel Mac 仍可尝试使用兼容的 Xcode 26。Apple 在<a href="https://developer.apple.com/support/xcode/">设备支持表</a>中将 Xcode 26.3 和 26.6 的真机支持范围列为 iOS 15 及以上、watchOS 8 及以上。工程最低系统保持 iOS 17 和 watchOS 10。无需将部署目标改成 27.2.1，也不用降级手机或手表。这组硬件还需本机跑一次确认。</p>
+<h2>先选适合这台 Mac 的 Xcode</h2>
+<p>在苹果菜单选「关于本机」，看 macOS 版本。你的 Intel 机型适合 Xcode 26 系列。<a href="https://developer.apple.com/documentation/xcode-release-notes/xcode-27-release-notes#Intel-Deprecation">Xcode 27 仅支持 Apple 芯片</a>。</p>
+<table><tr><th>系统</th><td><b>建议版本</b></td></tr>
+<tr><th>Sequoia 15.6 或更新的 15.x</th><td><a href="https://developer.apple.com/download/all/?q=Xcode%2026.3">下载 Xcode 26.3</a>。2020 年两接口 Intel 版最高支持 Sequoia。</td></tr>
+<tr><th>Tahoe 26.2 或更新的 26.x</th><td>四接口机型可用 <a href="https://developer.apple.com/download/all/?q=Xcode%2026.6">Xcode 26.6</a>。26.0 或 26.1 可选 Xcode 26.3。</td></tr>
+<tr><th>早于 15.6</th><td>先备份，检查「系统设置 → 通用 → 软件更新」中这台电脑可用的版本。接收端最低支持 macOS 13，部署 Ultra 3 建议用上面的组合。</td></tr></table>
+
+<h2>安装前先确认这三项</h2>
+<ol class="steps">
+<li><strong>完整 Xcode 和开发者账户</strong><p>首次启动 Xcode，完成许可和组件安装。在 Settings → Components 确认已装 iOS 及 watchOS 支持，再到 Apple Accounts 添加自己的 Apple 账户。免费个人签名通常 7 天到期，届时用原工程重新安装。只在 Apple 系统界面中登录。</p></li>
+<li><strong>信任电脑并打开开发者模式</strong><p>Mac、iPhone 和手表保持靠近，打开蓝牙，Mac 和手机连接同一 Wi-Fi。打开 Xcode → Window → Devices and Simulators，等设备完成配对和调试准备。按提示在手机和表上进入「设置 → 隐私与安全性 → 开发者模式」，开启、重启并确认。该选项可能在开始配对后才出现。</p></li>
+<li><strong>只连接要安装的 iPhone</strong><p>自动安装会检查设备和开发团队，编译后由 Xcode 向 Apple 申请开发签名。多部手机或多个团队导致无法确定目标时，需要在 Xcode 选定。请勿向聊天窗口粘贴账户密码、密钥或含设备标识的完整日志。</p></li>
+</ol>
+<h2>也可以自己安装</h2>
+<p>双击解压目录中的 <code>Install.command</code>，选择 <b>1</b>。也可以在该目录打开终端执行 <code>bash WorkBuddy.command --install</code>。只做编译检查可用 <code>--check</code>，它不会向 Apple 申请签名。系统拦截脚本时可以直接用下面的手动方式。</p>
+<details open><summary>手动用 Xcode 运行</summary><p>打开 <code>TizzyQ Dot.xcodeproj</code>，点左侧蓝色工程图标。在 TARGETS 分别选 <b>TizzyQDotPhone</b> 和 <b>TizzyQDotWatch</b>，进入 Signing &amp; Capabilities，勾选 Automatically manage signing，Team 选同一个 Personal Team。在顶栏选 <b>TizzyQDotPhone</b> 和你实际连接的 <b>iPhone</b>，按 ⌘R。不要选模拟器。若标识冲突，在 Personal.xcconfig 中把 BUNDLE_PREFIX 设为独有的反向域名前缀，保留两目标的原有后缀。</p></details>
+<h2>从 iPhone 送到手表</h2>
+<p>手机安装成功后，先打开一次 TizzyQ Dot。在 iPhone 的 <b>Watch App → 我的手表 → 可用 App</b> 找到 TizzyQ Dot，点「安装」。如果已在「已安装到 Apple Watch」里，就直接在表上点紫色 TizzyQ 图标。若未出现，确认 iPhone 里装的是 3.3.0 版，在 Xcode 里用同一团队运行 <b>TizzyQDotWatch</b> 方案，选择配对的实体 Ultra 3。</p>
+<h2 id="native">使用你自己的原生 Dot</h2>
+<p class="callout"><strong>想听原来的声音？</strong> 请在 iPhone 打开最新版 ChatGPT，登录原来的账号和工作区，点「Dot」或侧栏的「Dots」，进入你的 Dot 对话，点电话按钮。这条路径保留原生身份和已有记忆。Mac 接收端的「打开原生 Dot」会打开 <a href="https://chatgpt.com/dots">ChatGPT 桌面网页</a>。手机浏览器目前不支持 Dot。</p>
+<p>苹果手表的「通话」另用 OpenAI Realtime，无法接管原生 Dot 通话。下面的邮件方式可将具体任务交给你自己的 Dot。它无需填写 API 密钥，取决于你的账号和工作区是否已开通 Dot 邮箱。</p>
+<ol class="steps">
+<li><strong>在 ChatGPT 里让个人 Dot 设置邮箱</strong><p>打开它的资料 → Customize → Contact info，复制完整的 Dot 邮箱地址。在手机 TizzyQ Dot 的「原生 Dot → 起草任务 · 复制或写邮件」可手动保存到这台设备的钥匙串。核对地址归属，应用只检查格式。</p></li>
+<li><strong>在手表首页点「原生 Dot」</strong><p>打字或听写最多 600 字，选择「传到 iPhone」。两端应用保持打开。这一步只把文字临时放在手机上，未发送邮件。没有开通邮箱时，也可以在手机复制任务，手动粘贴到 ChatGPT 的 Dot 对话。</p></li>
+<li><strong>用拥有该 Dot 的邮箱发送</strong><p>在手机首页的任务提示或「原生 Dot」中检查内容，点「在邮件中核对草稿」。在系统邮件界面确认发件人与 ChatGPT 账号一致，收件人只有自己的 Dot，不抄送其他人。由你亲自发送，答复请查看邮箱。也可把 Dot 存为联系人，通过手表自带的「邮件」写信。</p></li>
+</ol>
+<p class="fine"><a href="https://help.openai.com/en/articles/20001530-getting-started-with-your-dot">OpenAI 原生 Dot 指南</a>　<a href="https://help.openai.com/en/articles/20001732-set-up-and-use-your-dots-email">邮箱开通条件及说明</a>。本应用不会读取你的收件箱、登录凭据或 Dot 记忆。</p>
+<details><summary>已开通原生 Dot 消息或 ChatGPT Health</summary>
+<p>若你的 Dot 资料里有 Texting，可以按官方指引验证手机号码，再通过 iMessage 或 RCS 发送消息。该功能只在部分地区和账号开放，经过第三方服务，并非端到端加密。普通短信和直接拨号均不支持。</p>
+<p>同时有 Health 和 Dot 权限的账号，可在 iPhone 官方 ChatGPT 的「Health」选择连接 Apple 健康，按需核对授权类别。此授权与下文的只读 HealthKit 汇总相互独立。详见 <a href="https://help.openai.com/en/articles/20001036-health-in-chatgpt">ChatGPT Health 说明</a>。</p></details>
+<h2>首次启动 · 设置 GPT</h2>
+<p>在 iPhone 主页点右上角的设置按钮，进入「模型和声音」。在密钥栏输入你的 <a href="https://platform.openai.com/api-keys">OpenAI API 项目密钥</a>。选好后点「保存」，再点「完成」。首次添加密钥会保留待发草稿。</p>
+<table><tr><th>对话模型</th><td>默认 <code>gpt-6-luna</code>。点「选择模型」查看 25 个预设，或刷新当前项目的 GPT 候选列表。也可以按 ID 搜索或手动填写。已停用的模型无法恢复，具体权限以服务端为准。网页检索需要支持 web_search 的模型。</td></tr>
+<tr><th>临时记忆</th><td>可选 8、16、32 轮，默认 16 轮。一问一答为一轮。两端的普通对话和联网查独立保留在运行内存中。长对话优先压缩早期内容。改模型、记忆上限或密钥会隔离之前的聊天。</td></tr></table>
+<p class="callout">GPT 问答、联网搜索、云端语音和画图需要相应 API 权限及额度。费用与额度以你的 OpenAI API 项目为准，登录 ChatGPT 不会给这款应用配置密钥。密钥保存在 iPhone 钥匙串中，请勿发给 WorkBuddy。手机端打开后无需 Mac 一直在线。</p>
+<h2 id="voice">点一下，连续聊</h2>
+<p>第一次试用前，先让手机保持在 TizzyQ Dot 页面，在表上点「工具 → 通话自检」。此项不录音、不调用模型、不收费。可查看手机是否响应、是否配置 API 密钥和配对往返时间。自检不能确认密钥有效性、额度、模型权限或麦克风效果。</p>
+<table><tr><th>快速</th><td>停顿 420 毫秒，适合简短问答。</td></tr><tr><th>自然</th><td>停顿 650 毫秒，默认选择。</td></tr><tr><th>耐心</th><td>停顿 1,000 毫秒，适合边想边说。</td></tr></table>
+<p class="fine">在 iPhone「模型和声音」里点选，手机和手表从下一通开始使用。这里调整的是判断你说完的停顿时长，实际回复还需要网络和模型处理时间。</p>
+<ol class="steps">
+<li><strong>接通</strong><p>在手表首页点「通话」，保持配对的 iPhone 端在前台。也可以只在 iPhone 端点「实时通话」。首次使用时阅读并确认收费及麦克风提示。之后在该设备点一次即可接通，等显示「我在听」后再开口。</p></li>
+<li><strong>试试插话</strong><p>说“给我讲一个小龙的故事”。它回答时，直接说“等等，改成海边的故事”。模型会自动识别停顿，听到你开口时中断原回答。也可以点小龙或举手按钮手动停播。若设备不支持回声消除，外放播放期间会提示点小龙手动打断。也可以连接通话耳机后重试。</p></li>
+<li><strong>看 TizzyQ 的反应</strong><p>试试“今天终于完成了”或者“今天有点累”。应用结合字幕、音量和对话阶段切换原图动作，口型跟随设备播放进度。字幕为自动转录，可能有误差。点麦克风静音，点红色电话挂断。</p></li>
+</ol>
+<p><b>想把刚说的事交给原生 Dot？</b> 等自己的字幕显示后，点「挂断并写给 Dot」。麦克风会关闭，只把你最后一段可见字幕放进编辑框。手表上点「传到 iPhone」，在手机上则点「存为待核对任务」。普通聊天也可以选最近一次提问起草。不会附加 AI 回答或自动发邮件。</p>
+<p class="callout">通话使用 <code>gpt-realtime-2.1-mini</code> 和 <code>gpt-transcribe</code>。通话时，未静音的声音会持续通过 iPhone 发送给 OpenAI，按 API 用量计费。手表与手机之间使用分块语音压缩。系统朗读或不兼容的音色在通话中回退到 Marin，无法直接导出原生 Dot 的音色。</p>
+<p>单次最长 10 分钟。配对回执偶尔丢失时会尝试恢复一次，相同语音块不会重复提交。手表息屏、退到后台、来电或连接中断可能结束通话，不自动重拨。手表通话也可以从手机挂断。应用不落盘保存通话录音和字幕。下一次通话会开新会话。接不通时先在 iPhone 单独测试，再检查耳机或扬声器、麦克风权限及账号的模型和转录权限。仍不能使用双向音频时可改用听写。</p>
+<h2 id="project">把现有项目带到手表</h2>
+<p>在 iPhone 进入「项目」。可保存官方 GPT、项目或对话链接作为书签，登录仍在 ChatGPT 完成。<a href="https://developers.openai.com/siwc/quickstart/">ChatGPT 登录授权</a>不会让应用自动获取你原来的聊天、项目或私人记忆。</p>
+<ol class="steps">
+<li><strong>选少量需要的文字</strong><p>粘贴项目要点，或先解压 <a href="https://help.openai.com/en/articles/7260999-how-do-i-export-my-chatgpt-history-and-data">ChatGPT 数据导出包</a>。点「从导出文件选择对话」，选择本地 conversations.json 或 conversations-001.json 等分卷，单个不超过 64 MiB。按标题选择对话。默认「首尾兼顾」保留起点和进展。「最近内容」优先取最后几轮。「手选轮次」可挑选 1 到 6 轮，按时间顺序组合。检查「…」标示的省略部分，点「放入编辑框」后再作修改。</p></li>
+<li><strong>审阅并启用</strong><p>删除敏感信息，保留不超过 2,000 字。确认后，仅手机和手表的普通 GPT 问答与实时通话会携带这段摘录。联网查、画图、健康回顾和 Dot 任务邮件均不自动附带。换项目会结束当前通话、重置相关对话。手机进程退出或更换密钥后需重新选择。</p></li>
+<li><strong>带回原生 Dot</strong><p>在 iPhone 的一轮问答下方或通话字幕仍显示时，点「复制本轮给原生 Dot」。挂断后在 ChatGPT 的 Dot 对话里手动粘贴。剪贴板限本机，设置为两分钟后过期。</p></li></ol>
+<h2>打字与单次听写</h2>
+<ol class="steps">
+<li><strong>手表打字</strong><p>首页点「打字问」再点文字框，直接输入。已有聊天时点「继续聊 → 打字追问」。可试着发「我的小龙叫星星」，下一轮问「它叫什么？」。iPhone 可以直接在底部打字。</p></li>
+<li><strong>手表语音</strong><p>点首页麦克风，在系统输入页选听写。核对或编辑后发送。点「朗读」听答案，再点「语音追问」。在输入页或「工具 → 语音设置」开启自动朗读。手表的键盘、手写和听写选项取决于 watchOS 语言与设置。</p></li>
+<li><strong>手机听写</strong><p>点输入框旁边的「听写」，再点「开始说话」。首次使用请按需允许语音识别和麦克风。每段普通话最多 50 秒。点「停止听写」后检查文字。在空白普通对话且已配置密钥时，可以点「发送并朗读」直接听这次回答。也能点「放入输入框」，继续打字后再发送。录音不会自动提交。</p></li>
+</ol>
+<p>以上为单次听写，核对后再发送。iPhone 优先在本机识别，必要时可能由 Apple 处理语音。TizzyQ Dot 不把录音保存到磁盘，给 GPT 的是你确认的文字。若不能听写，请在「设置 → 隐私与安全性」检查麦克风和语音识别权限。</p>
+<h2>画图 · 在手表发起，在手机看原图</h2>
+<p class="callout">每次确认会单独提交一张图的请求。普通聊天里说“帮我画一张图”不会自动扣除绘图费用。请打开「画图」并输入描述。</p>
+<ol class="steps">
+<li><strong>先描述画面</strong><p>手机和手表主页均有「画图」。可打字或听写，最多 600 字。例如“蓝绿色的极光映在雪山下的湖面，远处一间亮灯的木屋，安静的水彩画”。只发送描述和绘图参数，不会附带聊天、健康资料、个人照片或角色图集。</p></li>
+<li><strong>确认模型、画幅与费用</strong><p>手表端点「下一步」，检查描述后再决定是否「确认付费生成」。默认使用 <code>gpt-image-2.6-flare</code>、1024 × 1024、低画质。手机端可选 4 个 GPT Image 预设，低或中画质，方形、横向或竖向。点「生成 1 张」后还有一次确认。权限和费用请查看 <a href="https://developers.openai.com/api/docs/guides/image-generation/">OpenAI 说明</a>。</p></li>
+<li><strong>保存结果</strong><p>请让 iPhone 端保持前台，生成可能需要几分钟。从手表发起时，完成后表上显示缩略图。手机打开「画图 → 分享原图」可存到文件或隔空投送。手机直接发起时在手机查看。应用只在内存中保留最近一张原图，生成下一张或关闭应用前请及时保存。</p></li>
+</ol>
+<p class="fine">取消或断线时，服务端已接收的请求仍可能计费。应用会用原请求编号查询手表任务，不会自动重复生成。若未收到缩略图，先在手机端「画图」核对最新原图和平台用量。删除手机原图不会删除已保存的副本。手表可点「移除手表预览」。</p>
+<h2>调整 TizzyQ 的声音</h2>
+<p>建议先试 <b>Marin · 温柔 · 0.95×</b>，或 <b>Coral · 元气 · 1.05×</b>。在 OpenAI 中选好音色后，设定表达风格和语速，保存后点「试听」。支持轻快、温柔、沉静、元气、讲故事和播报。自定义音色需有本项目已获授权的 <code>voice_…</code> ID。无法导出 ChatGPT 中使用的声音设置。</p>
+<ul><li><b>系统朗读</b>使用设备语音。手表的声音面板可调发音、音调与语速，还可试听。实际可用声音取决于设备。</li>
+<li><b>标准 TTS</b>有 13 种预设，每次最多朗读前 260 字。根据 <a href="https://developers.openai.com/api/docs/deprecations/">OpenAI 停用公告</a>，当前标准语音模型计划于 2027 年 1 月 6 日停用。届时可以切换至 Realtime 或系统语音。</li>
+<li><b>Realtime 单次朗读</b>可选 10 种预设或授权音色。每次最多合成前 110 字，读完一段再播放，不会常开麦克风。合成可能改变措辞，应用会核对返回的转录文本，发现差异时拒绝该段。请以屏幕文字为准。手表播放云端声音失败时会尝试本地朗读。</li></ul>
+<p>手机和手表的自动朗读开关独立。开启后可能自动把每轮回复发给 OpenAI 合成语音。系统静音时也可能播放，请在私密场合试用。</p>
+<h2>健康日记 · 从 Ultra 3 到手机或 Mac</h2>
+<ol class="steps">
+<li><strong>先在手机预览</strong><p>手表通过系统把记录同步到 iPhone 的「健康」。在手机 TizzyQ Dot 主页点「健康」，勾选步数、步行和跑步距离、活动能量、锻炼时长或采样平均心率，点「读取并预览今日汇总」，按需授权。仅请求读取，不写入健康。也可以手动填写。</p></li>
+<li><strong>在手机直接分析</strong><p>本机速览无需密钥。需要 AI 时点「查看并确认提问」，核对具体服务和要发送的数字。健康提问与聊天分开，不附上记录日期或聊天历史，不调用搜索。只有本机速览时不调用 AI。选择 GPT 并确认后数字将交给 OpenAI，可能留存并计费。</p></li>
+<li><strong>或把汇总交给 Mac</strong><p>允许分享后，点「打开分享菜单」，选「隔空投送」，核对自己的 Mac。导出的是含日期和所选数字的明文 JSON。避免分享到网盘或聊天。Mac 运行 <code>bash WorkBuddy.command --mac</code>，点「健康日记 → 导入健康汇总」，选择文件，核对日期与数字。可以只看本机速览。若需线上分析，Mac 要单独输入本次 OpenAI 密钥并确认。该功能无需打开蓝牙遥控。使用后请清空窗口并自行删除导出文件。</p></li>
+</ol>
+<p class="fine">iPhone 统计本地午夜至读取时的所有可用来源，包含已同步的手表数据，可能有延迟。无权限或尚无记录的项目会跳过。采样平均心率不等于静息心率。内容仅供日常回顾，不能替代医疗建议。</p>
+<details><summary>读不到数据，或签名提示缺少 HealthKit</summary><p>先检查 iPhone 的「健康」中是否已有今天的记录，再核对应用读取权限。工程默认只为 TizzyQDotPhone 加入 HealthKit。若此前安装过手动版，移除下述两行覆盖设置后重新签名。请在 Xcode 检查该目标的团队、HealthKit 和描述文件。若无法取得能力且接受仅手动填写，可在 <code>Personal.xcconfig</code> 末尾添加下列两行并重新构建。</p><pre class="copy">DOT_ENTITLEMENTS =
+DOT_HEALTH_FLAG =</pre></details>
+<h2>联网与日常互动</h2>
+<p>首页点地球按钮，使用「打字搜索」或麦克风发起联网查。普通聊天中也可以用「联网查：」开头。结果附可核对的来源，搜索工具可能单独收费。点小龙或打开「工具 → 动作图鉴」可体验 20 组动作。开启低电量或减弱动态效果时角色会静止。</p>
+<h2>保留 Mac 遥控</h2>
+<p>在工程目录运行 <code>bash WorkBuddy.command --mac</code> 或在 Install.command 选 2。要用遥控时，只给你自己刚编译的接收端授权「辅助功能」。允许蓝牙并点「开始接收」。手表打开「遥控 → 搜索 Mac」，选对应的 Dot-XXXX。两边六位数字相同时才在 Mac 点「允许连接」。以后可点「重连上次的 Mac」，仍需核对新码。</p>
+<p>滑动移动指针，轻点左键，转表冠滚动。演示按钮对应左右箭头和空格，请先切换到要控制的窗口。Mac 接收端关闭后，iPhone 对话仍能使用。下次用 OpenMac.command 打开接收端。</p>
+<h2>遇到问题</h2>
+<details><summary>显示 iPhone 离线，或聊到一半中断</summary><p>解锁手机一次，打开手机端 TizzyQ Dot，让表上应用留在前台，在「工具」点「重连 iPhone」。请确认蓝牙和 Wi-Fi 正常，联网模型还需手机能访问所选服务。不要从后台强制退出手机应用。系统给后台应用的时间有限，长回答或搜索可能需要手机端保持前台。短时断线会按原请求编号查询结果，不会自动重复提交问题。手动重试可能再次计费。</p></details>
+<details><summary>有回答却没听到声音</summary><p>先在手机设置中保存并试听。检查手表媒体音量、耳机连接和中文系统语音。首次使用请手动点朗读。云端音频失败时手表会尝试使用本机中文语音。切换语音时先让两端都打开，必要时点「重连 iPhone」。</p></details>
+<details><summary>无法签名、编译或找不到设备</summary><p>让 WorkBuddy 查看工程内 .local-build 对应的 check.log、phone.log 或 device.log。请在 Xcode 核对账号、目标、系统组件及设备支持。如果卡在设备准备，请在 Xcode 中等 Prepare for Development 完成，按 <a href="https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components">Apple 指南</a>检查新的设备支持组件。若仍明确提示当前工具链不支持，可改用 Apple 芯片 Mac 搭配兼容的 Xcode 27.2 签名部署。日常遥控可继续用原 Intel Mac。</p></details>
+<details><summary>清空对话、移除密钥或卸载</summary><p>手表点「新对话」，手机试聊用清空按钮。更换模型或密钥时旧上下文隔离。普通请求保留约两分钟供重连，画图任务约四分钟。密钥可在「模型和声音」删除，这不会同时在 OpenAI 平台撤销密钥。如需撤销请到平台操作。卸载前建议先删除在本机保存的 Dot 邮箱、书签和密钥，并撤销 Mac 接收端的辅助功能权限。</p></details>
+<details><summary>这版验证到了哪一步</summary><p>已在 Linux Swift 测试配对、对话、语音分片、模拟 API、24 组绘图参数、图片分片恢复、健康汇总、模拟录音生命周期、实时语音事件、回执丢失、迟到打断、静音、播放进度、511 种选取组合、项目隔离、任务草稿、手机与手表通信和断线恢复。网页仅为本地交互演示，使用示例听写、预设回答和内置插画。Apple SDK 编译、开发签名、真机安装、HealthKit 授权、隔空投送、外放回声、延迟、真实语音、Dot 邮件与付费画图需在本地进一步验证。</p></details>
+<script>
+document.getElementById('copy').onclick=async()=>{
+ const box=document.getElementById('command'),status=document.getElementById('copyStatus');
+ try {await navigator.clipboard.writeText(box.textContent);status.textContent='已复制。现在可以粘贴到 Mac 上的 WorkBuddy。'}
+ catch(e){const selection=getSelection(),range=document.createRange();range.selectNodeContents(box);selection.removeAllRanges();selection.addRange(range);status.textContent='已选中完整指令，请按 ⌘C 复制。'}
+}
+</script>
+<footer>版本 3.3.0　·　<a href="https://support.apple.com/zh-cn/108052">Mac 型号</a>　·　<a href="https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device">开发者模式</a>　·　<a href="https://developer.apple.com/help/account/basics/about-your-developer-account">免费签名说明</a>　·　<a href="https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices">真机运行</a></footer>
+</main></body></html>
