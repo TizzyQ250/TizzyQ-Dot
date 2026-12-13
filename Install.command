@@ -9,7 +9,7 @@ if [[ ! -t 0 ]]; then
   exit 64
 fi
 cat <<'MENU'
-TizzyQ Dot 3.3
+TizzyQ Dot 3.4
 
   1  安装 iPhone 和手表应用
      先检查源码，再用 Xcode 自动签名。可能向 Apple 注册设备和应用标识。
@@ -18,6 +18,12 @@ TizzyQ Dot 3.3
   3  仅检查源码与未签名构建
   4  在 Xcode 中手动选择团队和设备
   5  只读检查 iPhone 和 Apple Watch 的版本、配对与开发者模式
+  6  修复 Series 6 安装（签名后覆盖安装 iPhone 配套包，再尝试手表直装）
+  7  修复 Ultra 3 安装（同上）
+     先在手机的 Watch App → 所有手表选中对应设备，每次只处理一块表。
+     修复可能向 Apple 注册设备及应用标识。不会卸载原应用。
+  8  只核对 Series 6 安装版本
+  9  只核对 Ultra 3 安装版本
   q  退出
 
 MENU
@@ -29,6 +35,10 @@ case "$choice" in
   3) option=--check ;;
   4) option=--open ;;
   5) option=--devices ;;
+  6) option=--repair-s6 ;;
+  7) option=--repair-ultra3 ;;
+  8) option=--verify-s6 ;;
+  9) option=--verify-ultra3 ;;
   q|Q|"") exit 0 ;;
   *) echo "未识别此选项。"; exit 64 ;;
 esac

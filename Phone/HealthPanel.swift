@@ -40,6 +40,10 @@ struct HealthPanel: View {
     @State private var result = ""
     @State private var note = ""
     @State private var issue = ""
+    #if DOT_HEALTH
+    @State private var workouts = false
+    @State private var trends = false
+    #endif
     @State private var sharing = false
     @State private var reviewing = false
     @State private var reviewTarget = ""
@@ -70,6 +74,16 @@ struct HealthPanel: View {
                                 .font(.footnote).foregroundStyle(.secondary)
                         }
                     }
+                    #if DOT_HEALTH
+                    if canRead {
+                        healthLink("运动趋势与报告", detail: "查看 7 天或 30 天趋势，按需交给 GPT 解读",
+                                   icon: "chart.xyaxis.line", color: .pink) { trends = true }
+                            .sheet(isPresented: $trends) { ActivityReportView(bridge: bridge) }
+                        healthLink("运动记录", detail: "查看近期训练，或补记已完成的运动",
+                                   icon: "figure.run.circle.fill", color: .indigo) { workouts = true }
+                            .sheet(isPresented: $workouts) { WorkoutLog() }
+                    }
+                    #endif
                     if let report {
                         snapshot(report)
                         analysis(report)
@@ -118,6 +132,29 @@ struct HealthPanel: View {
         }
     }
 
+    #if DOT_HEALTH
+    private func healthLink(_ title: String, detail: String, icon: String, color: Color,
+                            action: @escaping () -> Void) -> some View {
+        Button {
+            focused = nil
+            action()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: icon).font(.largeTitle).foregroundStyle(color)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.headline)
+                    Text(detail).font(.footnote).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").foregroundStyle(.secondary)
+            }
+            .padding().modifier(HealthGlass())
+        }
+        .buttonStyle(.plain)
+        .disabled(request != nil)
+    }
+    #endif
+
     private var controls: some View {
         VStack(alignment: .leading, spacing: 15) {
             if canRead {
@@ -129,10 +166,10 @@ struct HealthPanel: View {
                 .onChange(of: manual) { _, _ in clear() }
             } else {
                 #if DOT_HEALTH
-                Text("此设备暂时不能读取 Apple 健康，可以手动填写今日数据。")
+                Text("此设备暂时无法访问 Apple 健康或补记运动，可以手动填写今日数据。")
                     .font(.callout)
                 #else
-                Text("本次安装使用手动模式。要读取 Apple 健康，请按安装指南启用 HealthKit 后重新安装。")
+                Text("本次安装仅支持手动填写汇总。要查看运动趋势或补记运动，请按安装指南启用 HealthKit 后重新安装。")
                     .font(.callout)
                 #endif
             }
@@ -164,7 +201,7 @@ struct HealthPanel: View {
             .tint(.pink)
             .padding().modifier(HealthGlass())
             if !typing {
-                Text("仅在点选后请求读取所选项目，不写入健康数据。iPhone 按本地时间汇总午夜至今的所有可用来源，含已同步的 Apple Watch 记录。缺少权限或没有记录时会跳过该项。")
+                Text("今日汇总仅读取所选项目，不写入健康数据。iPhone 按本地时间汇总午夜至今的所有可用来源，含已同步的 Apple Watch 记录。缺少权限或没有记录时会跳过该项。")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Button { prepare() } label: {

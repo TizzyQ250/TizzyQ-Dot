@@ -1,6 +1,21 @@
-# TizzyQ Dot 3.3.0
+# TizzyQ Dot 3.4.0
 
-解压 `TizzyQ-Dot-3.3.zip`，进入同名目录 `TizzyQ-Dot-3.3`，先打开「先读我.html」。压缩包包含 iPhone、Apple Watch 和 Mac 的私人 Xcode 工程，安装时由本机 Xcode 签名。交给 WorkBuddy 部署时，复制 `WorkBuddy.txt` 全文。只想看界面时打开 `Preview.html`，它使用本地示例回复，不会发起真实通话或访问你的账户。
+解压 `TizzyQ-Dot-3.4.zip`，进入同名目录 `TizzyQ-Dot-3.4`，先打开「先读我.html」。压缩包包含 iPhone、Apple Watch 和 Mac 的私人 Xcode 工程，安装时由本机 Xcode 签名。交给 WorkBuddy 部署时，复制 `WorkBuddy.txt` 全文。只想看界面时打开 `Preview.html`，它使用本地示例回复，不会发起真实通话或访问你的账户。
+
+## 3.4 新增内容
+
+- **两块手表**。Series 6 和 Ultra 3 共用一个安装包。先在 Watch App 选中当前佩戴的表，打开 Install.command，选 5 查看状态，再按需选 6 或 7 修复，选 8 或 9 查版本。请阅读 [架构与安装](Architecture.md)。手机首页点手表状态可重新检查。原始动画图集保持不变，三端应用图标使用高清重绘版本。
+- **多模型对话**。默认入口继续用官方 OpenAI。iPhone 首页也可单独打开「xem API」，无须填写 OpenAI 密钥。手表在「工具 → xem API」使用手机已经选定的模型。
+- **运动趋势与训练记录**。iPhone 的「健康」里可按需查看 7 天或 30 天的本地趋势，单独授权补记一条本人已完成的训练。可先预览摘要再选择是否让 GPT 分析。
+- **账号与云任务**。手机点「云端与账号」，官方 App 或浏览器管理 ChatGPT 会话。可选个人中转把表上确认的任务交给一个指定的 Codex Cloud 环境。详见 [部署与撤销](Cloud/README.md)。
+
+## 使用 xem API
+
+1. 在 iPhone 首页打开「xem API」。点「检查此 iPhone 的连接 · 无需密钥」。探测只向 [第三方站点](https://ai.xem8k5.top/) 的模型接口发出无凭据请求，不生成内容。该站返回预期的身份验证提示时，说明当前网络能到达接口。403、网络超时或页面格式不符时，需在自己的 Wi-Fi 或蜂窝网络复查。
+2. 在该站创建独立、有限额的访问令牌。粘贴到手机的「设置专用密钥」中，点「验证并读取对话模型」。所列候选来自该令牌的 /v1/models，并按 GPT、Claude、DeepSeek、Kimi、Gemini 及其他分组。可搜索名称或分组。服务商自定义名称不代表官方发布或已验证模型身份。
+3. 选中模型，点「保存并开始对话」。密钥保存在 iPhone 的本机钥匙串。首次联网生成可能计费。官方 OpenAI API、ChatGPT 登录和该站的令牌分别管理。切换密钥或模型会清空该窗口的临时会话。若移除本机密钥，服务商处的令牌仍需本人管理。
+4. 手表使用同一入口前，先在解锁的 iPhone 打开 TizzyQ Dot。请求只包含当前问题与此设备独立窗口最近最多六轮文字，第三方可能存储和处理这些内容。不要在问题中粘贴凭据、健康资料或其他敏感信息。
+5. 普通对话选用兼容的 /v1/chat/completions。模型元数据只声明 Messages 或 Responses 时，分别使用 /v1/messages 或 /v1/responses。每次发送只调用一个生成接口。请求不跟随重定向，不使用 Cookie，不自动转发给其他服务。模型列表、配额和实际可用性取决于服务端。网络超时后请先核对站内用量。
 
 ## GitHub 版本与同步
 
@@ -8,13 +23,13 @@
 
 在安装了 GitHub CLI 的 Mac 上用自己的 GitHub 账号登录后，运行 `bash SyncGitHub.command --setup`。该命令只面向上面的账号和仓库，在仓库缺失时尝试新建私有仓库，核验后推送当前提交并为这个副本开启提交后同步。现有 Xcode 工程请保留，个人签名设置不要提交。
 
-- 每次在该副本的 `main` 上完成 Git 提交后，脚本会尝试推送并核对提交及原始标签。不会上传未提交的改动，也不会自动把文件添加到暂存区。
+- 每次在该副本的 `main` 上完成 Git 提交后，脚本会尝试推送并核对提交及两个发布标签。不会上传未提交的改动，也不会自动把文件添加到暂存区。
 - 只读检查用 `bash SyncGitHub.command --check`。断网后可以手动运行 `bash SyncGitHub.command --push`。其他副本不会因远端更新而自动变动，开始工作前可运行 `git pull --ff-only`。
 - 遇到远端分歧、权限不足或仓库公开时会停止同步，本地提交仍在。请先核对变更再整合，不要强制推送。
 - 要暂停同步，运行 `bash SyncGitHub.command --disable`。恢复用 `bash SyncGitHub.command --enable`。设置仅对当前 Git 副本生效。
 - 提交前检查差异。不要提交 API 密钥、签名证书、个人配置、健康数据或聊天导出文件。文件名过滤不能识别正文内的敏感内容。
 
-## 3.3 版先试这三件事
+## 语音与原生 Dot 的三个入口
 
 - **免录音自检**。手表点「工具 → 通话自检」，手机端保持前台。这里显示配对请求的往返时间、手机前台状态、密钥配置和当前接话停顿。不会启用麦克风或发起付费 API 请求。密钥是否有效、额度和模型权限要等实际接通时才能确认。
 - **按自己的语速接话**。在 iPhone 的「模型和声音」选择「快速」420 毫秒、「自然」650 毫秒或「耐心」1,000 毫秒。选择立即保存在本机，从两端下次通话起生效。说话中间常需思考，建议用「耐心」。该时间用于判断是否说完，语音合成和网络还有额外耗时。
@@ -31,14 +46,14 @@
 
 ## 本次设备核对
 
-用户报告的设备为 Apple Watch Ultra 3（watchOS 27.2.1，24S132）和 iPhone（iOS 27.2.1）。设备检查使用本机 Xcode 报告的版本，不会把用户提供的值当作实测结果。Apple 的 Device Support 和 SDK 列含义不同。保留 iOS 17、watchOS 10 的最低要求。只读设备检查使用私有临时目录处理系统返回的信息，正常结束时清理。不打印设备名称、序列号或唯一标识。设备清单中没有手表时，需继续在 iPhone 的 Watch App 内确认。
+Series 6 用户提供的 23U5040d 对应 watchOS 26.6 beta 2。另有 Apple Watch Ultra 3（watchOS 27.2.1，24S132）和 iPhone（iOS 27.2.1）。设备检查使用本机 Xcode 报告的版本，不会把用户提供的值当作实测结果。Apple 的 Device Support 和 SDK 列含义不同。保留 iOS 17、watchOS 10 的最低要求。只读设备检查使用私有临时目录处理系统返回的信息，正常结束时清理。不打印设备名称、序列号或唯一标识。设备清单中没有手表时，需继续在 iPhone 的 Watch App 内确认。
 
 应用名统一为 TizzyQ Dot。内部 Bundle ID 后缀和蓝牙密钥派生标记保留旧值，新目录沿用旧版 Personal.xcconfig 和相同开发团队时可保留原签名标识。关于新版本软件兼容性，请参阅 [Apple Xcode 支持表](https://developer.apple.com/support/xcode/)。
 
 ## 使用路径
 
 - 手表保留原始 TizzyQ 图集和 20 组动作。普通聊天会参考双方文字切换神情。通话时，角色还会根据聆听、思考和说话状态以及音量调整点头和口型。动画根据声音强弱选帧，不做逐音素口型识别。
-- 对话走配对的 iPhone。只接入 OpenAI 的 GPT 对话模型（Responses 和旧式 Chat Completions）。对话不需要 Mac 开机。原生版与网页演示有独立实现。
+- 默认对话走配对的 iPhone，连接 OpenAI 的 GPT 对话模型（Responses 和旧式 Chat Completions）。对话不需要 Mac 开机。原生版与网页演示有独立实现。
 - 已有回答可以按需朗读。实时通话独立使用 OpenAI Realtime，可静音、打断和挂断。OpenAI 声音由 AI 合成。
 - 触控、表冠、翻页沿用手表与 Mac 的蓝牙直连。模型没有任何操作 Mac 的工具或权限。
 
@@ -61,11 +76,14 @@
 | Phone/LiveRelay.swift、LiveSocket.swift | 前台单通话转发、Realtime WebSocket、字幕与打断 |
 | Phone/ProjectPanel.swift、ProjectContext.swift | ChatGPT 书签、导出文件本地解析、摘录预览和确认 |
 | Phone/DotMail.swift | Dot 邮箱格式和任务草稿校验 |
-| Phone/HealthPanel.swift | 只读 HealthKit、手动填写、单次授权及分享 |
+| Phone/HealthPanel.swift、WorkoutLog.swift | 健康首页、运动记录及授权后补记训练 |
+| Phone/ActivityReportView.swift、Shared/ActivitySummary.swift | 分期统计、趋势图、文字导出和单次 GPT 解读 |
+| Phone/XEMPanel.swift、XEMClient.swift、Watch/XEMView.swift | 第三方对话、模型筛选和独立凭据 |
+| Phone/CloudPanel.swift、CodexRelay.swift、Watch/CloudView.swift | 账号入口及经过授权的云任务 |
 | Shared/HealthReport.swift、Mac/HealthDesk.swift | 当日数字汇总、JSON 校验导入、本机查看和独立的模型请求 |
 | Watch/PhoneLink.swift | 状态同步、只读重试、查询未完成的请求、分段音频和图片重组 |
 | Shared/Companion.swift、MoodRules.swift | 原图 8 列 × 11 行、11 类语境提示与音量平滑，低电量模式或减弱动态效果时静止 |
-| Support/FindPhone.swift | 在本机筛选唯一可部署的真实 iPhone |
+| Support/FindPhone.swift、VerifyInstall.swift、WatchInstall.sh | 筛选手机和手表，核实开发描述文件和安装版本 |
 
 在解压目录用 bash 执行下面的命令。每条都是独立入口。安装命令包含检查。
 
@@ -73,13 +91,17 @@
 bash WorkBuddy.command --devices
 bash WorkBuddy.command --check
 bash WorkBuddy.command --install
+bash WorkBuddy.command --repair-s6
+bash WorkBuddy.command --verify-s6
+bash WorkBuddy.command --repair-ultra3
+bash WorkBuddy.command --verify-ultra3
 bash WorkBuddy.command --mac
 bash WorkBuddy.command --open
 ```
 
 Apple 设备配对、开发者模式、证书及签名由本机 Xcode 负责。Intel 机器使用完整的 Xcode 26。Sequoia 15.6 起的 15.x 或 Tahoe 26.0–26.1 可选 Xcode 26.3，Tahoe 26.2 起的 26.x 可选 Xcode 26.6。请先确认 macOS 与机型支持范围。手动构建时将 TizzyQDotPhone、TizzyQDotWatch 两个目标设为同一开发团队。配置生成于 Personal.xcconfig，换目录升级时可沿用。脚本不会删除旧配置，也不需要管理员密码。请保管好含设备信息的 .local-build 目录。
 
-脚本退出码 1 表示环境问题，2 表示检查或无签名构建失败，3 表示设备或团队不唯一或未就绪，4 表示签名构建失败，5 表示 iPhone 安装失败，6 表示 Mac 构建或启动失败，64 表示命令参数无效。安装返回 0 表示 Xcode 报告手机端成功，需另外检查手表。
+脚本退出码 1 表示环境问题，2 表示检查或无签名构建失败，3 表示设备或团队不唯一或未就绪，4 表示签名构建失败，5 表示 iPhone 安装失败，6 表示 Mac 构建或启动失败，7 表示手表尚未核实，64 表示命令参数无效。--install 返回 0 仅说明 Xcode 报告手机端成功。--repair 和 --verify 对应的型号命令成功后，会显示手机内嵌应用与手表应用标识、版本核对结果。可用 bash Tests/InstallTests.sh 运行不接触真实设备的检查。
 
 ## 网络、用量与隐私
 
@@ -138,9 +160,13 @@ OpenAI 标准合成使用 gpt-4o-mini-tts，13 种预设，最多 260 字。服�
 
 ### 健康日记
 
-Apple Watch 由系统同步至 iPhone 的健康数据库。仅在手机主动选取后读取当天所选类别，包含多个可用来源。使用 HealthKit 的是 iPhone 目标。Health.entitlements 仅声明 HealthKit。若签名受限，可按安装指南用 Personal.xcconfig 同时清空 DOT_ENTITLEMENTS、DOT_HEALTH_FLAG，仅手动输入汇总。
+Apple Watch 由系统同步至 iPhone 的健康数据库。手机按本人操作读取今日汇总、近期训练或指定周期的趋势，可能包含多个可用来源。Apple 健康的读取和写入权限分开申请。使用 HealthKit 的是 iPhone 目标。Health.entitlements 仅声明 HealthKit。若签名受限，可按安装指南用 Personal.xcconfig 同时清空 DOT_ENTITLEMENTS、DOT_HEALTH_FLAG，仅手动输入汇总。
 
-可在手机直接使用当前模型分析，或由用户通过 AirDrop 传一份最多 512 字节的 JSON 汇总，再在 Mac 导入。本机查看无需密钥。Mac 上使用 OpenAI 需单独输入本次密钥，不会从 iPhone 导出。AI 只收到勾选的指标与固定提示，不带记录日期、普通聊天或原始采样，不联网搜索。每次都要确认。服务商可能留存数据。分享文件为明文，使用后请自行删除。外部文件严格校验格式与数值，不验证其真实来源。仅供日常回顾。
+手机端「运动趋势与报告」使用截至昨天的 7 或 30 个完整日，并对比前一期。可选步数、步行和跑步距离、锻炼时长、活动能量、静息心率与采样平均心率。缺失不当作零，记录不完整时限制比较。可预览文字报告，或逐次确认把汇总交给官方 OpenAI 分析，不传给 xem、Dot 或 Codex。
+
+「运动记录」可查看有限数量的近期训练。补记需逐次核对运动类型、时间、时长并确认授权。仅创建手动体能训练，不补写步数、心率和卡路里。若手表已经记录同一训练，请勿重复补记。拒绝读取或缺失数据可能都显示为空。可在 iPhone 的「健康」中核对权限。
+
+今日汇总可在手机直接使用当前模型分析，或由用户通过 AirDrop 传一份最多 512 字节的 JSON 汇总，再在 Mac 导入。本机查看无需密钥。Mac 上使用 OpenAI 需单独输入本次密钥，不会从 iPhone 导出。AI 只收到勾选的指标与固定提示，不带记录日期、普通聊天或原始采样，不联网搜索。每次都要确认。服务商可能留存数据。分享文件为明文，使用后请自行删除。外部文件严格校验格式与数值，不验证其真实来源。仅供日常回顾。
 
 ### 连接
 

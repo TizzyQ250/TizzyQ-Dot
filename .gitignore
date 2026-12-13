@@ -39,3 +39,14 @@ apple_health_export/
 export.xml
 *.gpx
 *.sqlite*
+
+# Private relay and local dependencies
+node_modules/
+.codex/
+cloud.env
+auth.json
+pairing
+relay-data/
+*.tizzyqhealth
+*.health.json
+TizzyQ-Dot-Health*.json

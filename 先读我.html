@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TizzyQ Dot 3.3.0 · 从 Mac 安装 TizzyQ 到手表</title>
+<title>TizzyQ Dot 3.4.0 · 从 Mac 安装 TizzyQ 到手表</title>
 <style>
 :root{color-scheme:light;--ink:#211a34;--muted:#5f576f;--violet:#6446b1}
 *{box-sizing:border-box}body{margin:0;background:#f7f6fc;color:var(--ink);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",sans-serif}main{max-width:810px;margin:32px auto 60px;padding:0 20px}
@@ -23,26 +23,29 @@ button,.download{font:600 15px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC
 nav{display:flex;gap:9px 17px;flex-wrap:wrap;margin-top:18px;font-size:15px}nav a{font-weight:600}html{scroll-padding-top:12px}code{overflow-wrap:anywhere}.steps .small{font-size:14px}h2[id]{scroll-margin:8px}td,th{overflow-wrap:anywhere}
 </style></head><body><main>
 <header><img alt="TizzyQ 挥手" src="Watch/Assets.xcassets/AppIcon.appiconset/Watch-1024@1x.png">
-<div><small>TizzyQ Dot　/　3.3.0</small><h1>从 Mac 安装到你的 Ultra 3</h1><p>手表自检、三档接话速度、长对话摘录和原生 Dot 任务草稿。</p></div></header>
+<div><small>TizzyQ Dot　/　3.4.0</small><h1>安装到 Series 6 和 Ultra 3</h1><p>一套工程，两块手表。手机查看运动报告，手表核对并提交 Codex 任务。</p></div></header>
 <!--CLOUD-->
-<nav aria-label="快速定位"><a href="#native">原生 Dot</a>　<a href="#voice">手表通话</a>　<a href="#project">接续项目</a>　<a href="#copy">安装指令</a></nav>
+<nav aria-label="快速定位"><a href="#xem">xem 多模型</a> <a href="#workout">运动报告</a> <a href="#native">原生 Dot</a>　<a href="#voice">手表通话</a>　<a href="#project">接续项目</a>　<a href="#copy">安装指令</a></nav>
 <div class="cta"><h2>交给 Mac 上的 WorkBuddy</h2><button id="copy" type="button">复制部署指令</button></div>
-<p>下载并解压 <b>TizzyQ-Dot-3.3.zip</b>，请把整个文件夹放在 Mac 本地。用数据线连接与 Ultra 3 配对的 iPhone，解锁并信任电脑。将下面的指令复制给有权访问该文件夹的本机 WorkBuddy。</p>
-<pre class="copy viewport" id="command">请在我的 2020 款 Intel MacBook Pro 上部署 TizzyQ Dot 3.3.0。找到 TizzyQ-Dot-3.3.zip，若尚未解压，请解压到独立目录，保留旧工程和我修改的源码。进入 TizzyQ-Dot-3.3，核对 TizzyQ Dot.xcodeproj、Shared/LiveCall.swift、Phone/LiveSocket.swift、Phone/ProjectPanel.swift 和 Phone/HealthPanel.swift。先读「先读我.html」、README.md 和 WorkBuddy.command。
+<p>下载并解压 <b>TizzyQ-Dot-3.4.zip</b>，请把整个文件夹放在 Mac 本地。用数据线连接与目标手表配对的 iPhone，解锁并信任电脑。将下面的指令复制给有权访问该文件夹的本机 WorkBuddy。</p>
+<pre class="copy viewport" id="command">请在我的 2020 款 Intel MacBook Pro 上部署 TizzyQ Dot 3.4.0。找到 TizzyQ-Dot-3.4.zip，若尚未解压，请解压到独立目录，保留旧工程和我修改的源码。进入 TizzyQ-Dot-3.4，核对 TizzyQ Dot.xcodeproj、Shared/LiveCall.swift、Phone/LiveSocket.swift、Phone/ProjectPanel.swift 和 Phone/HealthPanel.swift。先读「先读我.html」、README.md 和 WorkBuddy.command。
 
-运行 bash WorkBuddy.command --devices。我的 iPhone 是 iOS 27.2.1，Apple Watch Ultra 3 是 watchOS 27.2.1（24S132）。报告 Xcode 实际识别的版本、配对和开发者模式，不输出设备号。Intel Mac 使用兼容的 Xcode 26 系列，SDK 与真机版本可以不同。若手表未单独列出，先检查配对手机。
+先运行 bash WorkBuddy.command --devices，只报告 Xcode 实际识别的版本、机型、配对和开发者模式，不输出设备号。iPhone 是 iOS 27.2.1。Series 6 提供的 23U5040d 对应 watchOS 26.6 beta 2，Ultra 3 提供的是 watchOS 27.2.1（24S132）。请按实际版本判断。Intel Mac 用兼容的 Xcode 26，先确认 iOS 和 watchOS 组件。阅读 Architecture.md。
 
-确认是同一套旧版安装且新目录缺少 Personal.xcconfig 时，沿用旧工程的同名签名配置，保留应用标识和团队，不复制其他旧源码。如有多台候选手机或多个可选签名团队，请让我选择。确认目标 iPhone 后执行 bash WorkBuddy.command --install。它会运行离线测试和无签名构建，再由 Xcode 签名并安装到目标手机。如有问题，在本地查看 .local-build 日志，修复工程内的问题并复测。签名失败时检查团队、应用标识、只读 HealthKit 和设备支持，不要静默关闭健康功能。
+确认是同一套旧版安装且新目录缺少 Personal.xcconfig 时，沿用原文件，保持团队和应用标识，不覆盖其他源码。若有多部手机或多个签名团队，让我选择。请提示我用数据线连接手机，佩戴、解锁 Series 6，并在 iPhone 的 Watch App → 所有手表选中它。确认目标后运行 bash WorkBuddy.command --repair-s6。检查退出码和本地日志。7 表示手表尚未核实，切勿报告安装成功。若需要，在 Watch App → 我的手表 → App（部分版本直接下滑）→ 可用 App 点安装，或在 Xcode 用同一团队选择 TizzyQDotWatch 与对应实体手表运行。再用 bash WorkBuddy.command --verify-s6 核对。
+
+等我在 Watch App 切换到 Ultra 3 并解锁后，对这块表依次用 bash WorkBuddy.command --repair-ultra3 和 bash WorkBuddy.command --verify-ultra3。不要对两块表并发安装。不要卸载旧应用、绕过系统签名或自动更改系统版本。两块表共用一个手机端，切换时请检查是否选中了对应的表。签名失败时检查团队、设备注册、应用标识及 HealthKit，不要静默关闭功能。
 
 遇到登录、信任、团队选择、注册设备或开发者模式时，打开对应界面并说明要点哪里。请勿代填密码、验证码、API 密钥，或代我授权麦克风、语音识别与健康权限。不要读取我的 ChatGPT 会话、导出文件、剪贴板或真实健康记录。仅让 Apple 签名工具按需使用开发证书，不要提取钥匙串中的密码或密钥。不要把证书、密钥、原始日志、设备标识或个人资料发到聊天里。
 
-安装后，核对 iPhone 和内嵌 Watch App 构建产物均为 3.3.0 (7)，并检查 NSMicrophoneUsageDescription，同时核对 iPhone 的 NSSpeechRecognitionUsageDescription 和 NSHealthShareUsageDescription。指导我在 iPhone 的 Watch App 中检查或安装手表端，验证配对状态。运行 bash WorkBuddy.command --mac，检查 Mac 的「健康日记」和遥控入口。可用虚构数字做本机健康汇总测试。
+安装后，核对 iPhone 和内嵌 Watch App 构建产物均为 3.4.0 (8)，并检查 NSMicrophoneUsageDescription，同时核对 iPhone 的 NSSpeechRecognitionUsageDescription、NSHealthShareUsageDescription 和 NSHealthUpdateUsageDescription。在手机首页点手表状态 → 重新检查，逐表查看已安装和可联系状态。运行 bash WorkBuddy.command --mac，检查 Mac 的「健康日记」和遥控入口。可用虚构数字做本机健康汇总测试。
 
-只做离线或无付费请求的验证。检查 GPT 模型列表、打字、听写、朗读、联网查、画图确认页、通话和项目入口。在手表「工具 → 通话自检」检查手机配对往返时间、手机前台状态和密钥配置提示。自检无须填写密钥，没有密钥时记录相应提示即可。检查两端的「原生 Dot」和「模型和声音」中的接话选项，不要更改已保存的设置。不要点「通话」「实时通话」「同意并接通」「重新接通」，曾经同意的设备可能直接接通并发送音频。不要录音、刷新在线模型、试听、发送问题、生成图片、打开私人链接、启用项目资料、转交任务、填写 Dot 邮箱、发送邮件或向外分享。联网与付费测试均由我亲自决定并操作。
+只做离线或无付费请求的验证。核对「健康 → 运动趋势与报告」及「运动记录」入口，检查 7 天和 30 天报告及补记训练界面，不申请真实权限、不读写真实健康记录、不上传任何数据。检查「云端与账号」及「工具 → Codex 云端」入口。不要替我登录、读取凭据、启动云任务或发送中转令牌。检查独立的 xem API 入口，可点无密钥的连通性测试，禁止测试带密钥的模型调用。检查 GPT 模型列表、打字、听写、朗读、联网查、画图确认页、通话和项目入口。在手表「工具 → 通话自检」检查手机配对往返时间、手机前台状态和密钥配置提示。自检无须填写密钥，没有密钥时记录相应提示即可。检查两端的「原生 Dot」和「模型和声音」中的接话选项，不要更改已保存的设置。不要点「通话」「实时通话」「同意并接通」「重新接通」，曾经同意的设备可能直接接通并发送音频。不要录音、刷新在线模型、试听、发送问题、生成图片、打开私人链接、启用项目资料、转交任务、填写 Dot 邮箱、发送邮件或向外分享。联网与付费测试均由我亲自决定并操作。
 
-请告诉我如何在 iPhone 的「模型和声音」中自行配置密钥。说明手表「通话」需要两端保持前台，每次最长 10 分钟。告诉我如何用「挂断并写给 Dot」起草任务。请区分 ChatGPT 官方 App 的原生 Dot 通话、本人核对发送的 Dot 任务邮件和「项目」里的 GPT 或对话书签。项目摘录需单独确认，不自动同步。最后按 iPhone、手表、Mac、通话、打字与语音、项目、联网、画图和健康列出实际通过、失败及未验证的项目。区分模拟测试、安装结果和真机验证。</pre>
+请告诉我如何在 iPhone 的「模型和声音」中自行配置密钥。说明手表「通话」需要两端保持前台，每次最长 10 分钟。告诉我如何用「挂断并写给 Dot」起草任务。请区分 ChatGPT 官方 App 的原生 Dot 通话、本人核对发送的 Dot 任务邮件和「项目」里的 GPT 或对话书签。项目摘录需单独确认，不自动同步。最后按 iPhone、Series 6、Ultra 3、账号与 Codex、xem API、Mac、通话、打字与语音、项目、联网、画图和健康列出实际通过、失败及未验证的项目。区分模拟测试、安装结果和真机验证。</pre>
 <p class="fine" id="copyStatus" aria-live="polite">完整指令也保存在压缩包内的 WorkBuddy.txt。只有在本机运行安装命令时才会尝试签名和安装。</p>
-<p class="callout"><b>已安装旧版时</b>　请保留原来的文件夹。若旧版保存过其他服务的密钥，请在升级前用旧版设置删除不再需要的密钥。新版不会读取或迁移其他服务的凭据。如果上一版是通过脚本安装的，把旧工程的 <code>Personal.xcconfig</code> 复制到新版根目录，再安装。不要把旧版工程文件覆盖到新版。</p><h2>你的 27.2.1 设备</h2>
+<p class="callout"><b>已安装旧版时</b>　请保留原来的文件夹。若旧版保存过其他服务的密钥，请在升级前用旧版设置删除不再需要的密钥。新版不会读取或迁移其他服务的凭据。如果上一版是通过脚本安装的，把旧工程的 <code>Personal.xcconfig</code> 复制到新版根目录，再安装。不要把旧版工程文件覆盖到新版。</p><h2>当前设备与系统</h2>
+<p><b>Apple Watch Series 6 · watchOS 26.6 beta 2（23U5040d）</b><br>这是<a href="https://developer.apple.com/news/releases/release-20260615f/">苹果记录的测试版</a>。如果安装一直失败，先在手机的 Watch App 查看可用更新，重新确认开发者模式。两块表无需相同的系统版本。</p>
 <p><b>Apple Watch Ultra 3 · watchOS 27.2.1（24S132）</b><br><b>iPhone · iOS 27.2.1</b></p>
 <p>以上是你提供的版本，可在 <a href="https://developer.apple.com/news/releases/">Apple 发布记录</a>核对。打开 <code>Install.command</code> 选 5，或让 WorkBuddy 执行 <code>bash WorkBuddy.command --devices</code>，读取本机 Xcode 识别的设备信息。检查不会签名或安装程序，不输出设备名称与唯一标识。未列出手表时，请到 iPhone 的 Watch App 检查安装情况。</p>
 <p>Intel Mac 仍可尝试使用兼容的 Xcode 26。Apple 在<a href="https://developer.apple.com/support/xcode/">设备支持表</a>中将 Xcode 26.3 和 26.6 的真机支持范围列为 iOS 15 及以上、watchOS 8 及以上。工程最低系统保持 iOS 17 和 watchOS 10。无需将部署目标改成 27.2.1，也不用降级手机或手表。这组硬件还需本机跑一次确认。</p>
@@ -51,7 +54,7 @@ nav{display:flex;gap:9px 17px;flex-wrap:wrap;margin-top:18px;font-size:15px}nav 
 <table><tr><th>系统</th><td><b>建议版本</b></td></tr>
 <tr><th>Sequoia 15.6 或更新的 15.x</th><td><a href="https://developer.apple.com/download/all/?q=Xcode%2026.3">下载 Xcode 26.3</a>。2020 年两接口 Intel 版最高支持 Sequoia。</td></tr>
 <tr><th>Tahoe 26.2 或更新的 26.x</th><td>四接口机型可用 <a href="https://developer.apple.com/download/all/?q=Xcode%2026.6">Xcode 26.6</a>。26.0 或 26.1 可选 Xcode 26.3。</td></tr>
-<tr><th>早于 15.6</th><td>先备份，检查「系统设置 → 通用 → 软件更新」中这台电脑可用的版本。接收端最低支持 macOS 13，部署 Ultra 3 建议用上面的组合。</td></tr></table>
+<tr><th>早于 15.6</th><td>先备份，检查「系统设置 → 通用 → 软件更新」中这台电脑可用的版本。接收端最低支持 macOS 13，部署两款手表 建议用上面的组合。</td></tr></table>
 
 <h2>安装前先确认这三项</h2>
 <ol class="steps">
@@ -59,11 +62,23 @@ nav{display:flex;gap:9px 17px;flex-wrap:wrap;margin-top:18px;font-size:15px}nav 
 <li><strong>信任电脑并打开开发者模式</strong><p>Mac、iPhone 和手表保持靠近，打开蓝牙，Mac 和手机连接同一 Wi-Fi。打开 Xcode → Window → Devices and Simulators，等设备完成配对和调试准备。按提示在手机和表上进入「设置 → 隐私与安全性 → 开发者模式」，开启、重启并确认。该选项可能在开始配对后才出现。</p></li>
 <li><strong>只连接要安装的 iPhone</strong><p>自动安装会检查设备和开发团队，编译后由 Xcode 向 Apple 申请开发签名。多部手机或多个团队导致无法确定目标时，需要在 Xcode 选定。请勿向聊天窗口粘贴账户密码、密钥或含设备标识的完整日志。</p></li>
 </ol>
+<h2>针对安装失败，按表款修复</h2>
+<p>首次安装或更新前，在 iPhone 的 Watch App → 所有手表选中一块表，戴上、解锁并保持靠近，手机用数据线连接 Mac。重启后还要在设备上确认开发者模式。</p>
+<table><tr><th>双击 Install.command</th><td>一次只选一块表</td></tr>
+<tr><th>Series 6</th><td>选 <b>6</b> 修复，选 <b>8</b> 复核。命令为 <code>bash WorkBuddy.command --repair-s6</code></td></tr>
+<tr><th>Ultra 3</th><td>切换后选 <b>7</b> 修复，选 <b>9</b> 复核。命令为 <code>bash WorkBuddy.command --repair-ultra3</code></td></tr></table>
+<p>修复会重新签名、覆盖安装手机配套包，确认设备身份和描述文件后尝试直装手表，不会先卸载。若返回 7，说明手表安装或版本尚未验证，继续按下方步骤检查。只读复核需要保留本机签名构建产物。iPhone 普通应用无法跳过签名强制安装。</p>
+<p>回到 TizzyQ Dot 手机首页，点手表状态 → 重新检查，查看当前表是否安装、是否可联系。在对应手表打开「工具 → 通话自检」，换表后重复。两块表分别安装，手机一次只连接一块。</p>
 <h2>也可以自己安装</h2>
 <p>双击解压目录中的 <code>Install.command</code>，选择 <b>1</b>。也可以在该目录打开终端执行 <code>bash WorkBuddy.command --install</code>。只做编译检查可用 <code>--check</code>，它不会向 Apple 申请签名。系统拦截脚本时可以直接用下面的手动方式。</p>
 <details open><summary>手动用 Xcode 运行</summary><p>打开 <code>TizzyQ Dot.xcodeproj</code>，点左侧蓝色工程图标。在 TARGETS 分别选 <b>TizzyQDotPhone</b> 和 <b>TizzyQDotWatch</b>，进入 Signing &amp; Capabilities，勾选 Automatically manage signing，Team 选同一个 Personal Team。在顶栏选 <b>TizzyQDotPhone</b> 和你实际连接的 <b>iPhone</b>，按 ⌘R。不要选模拟器。若标识冲突，在 Personal.xcconfig 中把 BUNDLE_PREFIX 设为独有的反向域名前缀，保留两目标的原有后缀。</p></details>
 <h2>从 iPhone 送到手表</h2>
-<p>手机安装成功后，先打开一次 TizzyQ Dot。在 iPhone 的 <b>Watch App → 我的手表 → 可用 App</b> 找到 TizzyQ Dot，点「安装」。如果已在「已安装到 Apple Watch」里，就直接在表上点紫色 TizzyQ 图标。若未出现，确认 iPhone 里装的是 3.3.0 版，在 Xcode 里用同一团队运行 <b>TizzyQDotWatch</b> 方案，选择配对的实体 Ultra 3。</p>
+<p>手机安装成功后，先打开一次 TizzyQ Dot。在 iPhone 的 <b>Watch App → 我的手表 → App（部分系统直接下滑）→ 可用 App</b> 找到 TizzyQ Dot，点「安装」。如果已在「已安装到 Apple Watch」里，就直接在表上点紫色 TizzyQ 图标。若未出现，确认 iPhone 里装的是 3.4.0 版，在 Xcode 里用同一团队运行 <b>TizzyQDotWatch</b> 方案，选择配对的实体 Series 6 或 Ultra 3。</p>
+<h2>账号和云端任务</h2>
+<p>手机首页点「云端与账号」，在官方 ChatGPT App 或系统浏览器登录。官方会话有效时可以复用，过期后需要重新授权。打开官方 ChatGPT 的 Codex 标签可选项目。要控制自己的 Mac，可按<a href="https://learn.chatgpt.com/docs/remote-connections">远程连接说明</a>从桌面应用发起配对，在本人 iPhone 用同一账号和工作区扫码。</p>
+<p>从表上提交任务时，请先按工程中 <code>Cloud/README.md</code> 在个人主机构建专属 HTTPS 中转，完成独立设备授权和 iPhone 配对。手表点「工具 → Codex 云端 → 检查 iPhone」，核对项目和文字，确认后再提交。账号未通过云端检查会停止。不会自动合并或发布代码。</p>
+<h2 id="xem">多模型文字对话 · xem API</h2>
+<p>在手机打开「xem API」先做无密钥连通性检查。能访问只代表当前网络可达。填写 <b>ai.xem8k5.top</b> 该站签发的独立令牌，点「验证并读取对话模型」。可搜索 Claude、DeepSeek、Kimi、Gemini、GPT 等，选好后点「保存并开始对话」。实际目录和计费以该账号为准。手表可从「工具 → xem API」使用手机选中的模型。对方会收到本次问题和独立对话中的近期上下文，可能计费及留存内容。请勿输入敏感资料。网络失败时不会把官方密钥发到该站。</p>
 <h2 id="native">使用你自己的原生 Dot</h2>
 <p class="callout"><strong>想听原来的声音？</strong> 请在 iPhone 打开最新版 ChatGPT，登录原来的账号和工作区，点「Dot」或侧栏的「Dots」，进入你的 Dot 对话，点电话按钮。这条路径保留原生身份和已有记忆。Mac 接收端的「打开原生 Dot」会打开 <a href="https://chatgpt.com/dots">ChatGPT 桌面网页</a>。手机浏览器目前不支持 Dot。</p>
 <p>苹果手表的「通话」另用 OpenAI Realtime，无法接管原生 Dot 通话。下面的邮件方式可将具体任务交给你自己的 Dot。它无需填写 API 密钥，取决于你的账号和工作区是否已开通 Dot 邮箱。</p>
@@ -75,7 +90,7 @@ nav{display:flex;gap:9px 17px;flex-wrap:wrap;margin-top:18px;font-size:15px}nav 
 <p class="fine"><a href="https://help.openai.com/en/articles/20001530-getting-started-with-your-dot">OpenAI 原生 Dot 指南</a>　<a href="https://help.openai.com/en/articles/20001732-set-up-and-use-your-dots-email">邮箱开通条件及说明</a>。本应用不会读取你的收件箱、登录凭据或 Dot 记忆。</p>
 <details><summary>已开通原生 Dot 消息或 ChatGPT Health</summary>
 <p>若你的 Dot 资料里有 Texting，可以按官方指引验证手机号码，再通过 iMessage 或 RCS 发送消息。该功能只在部分地区和账号开放，经过第三方服务，并非端到端加密。普通短信和直接拨号均不支持。</p>
-<p>同时有 Health 和 Dot 权限的账号，可在 iPhone 官方 ChatGPT 的「Health」选择连接 Apple 健康，按需核对授权类别。此授权与下文的只读 HealthKit 汇总相互独立。详见 <a href="https://help.openai.com/en/articles/20001036-health-in-chatgpt">ChatGPT Health 说明</a>。</p></details>
+<p>同时有 Health 和 Dot 权限的账号，可在 iPhone 官方 ChatGPT 的「Health」选择连接 Apple 健康，按需核对授权类别。此授权与本应用的 HealthKit 权限相互独立。详见 <a href="https://help.openai.com/en/articles/20001036-health-in-chatgpt">ChatGPT Health 说明</a>。</p></details>
 <h2>首次启动 · 设置 GPT</h2>
 <p>在 iPhone 主页点右上角的设置按钮，进入「模型和声音」。在密钥栏输入你的 <a href="https://platform.openai.com/api-keys">OpenAI API 项目密钥</a>。选好后点「保存」，再点「完成」。首次添加密钥会保留待发草稿。</p>
 <table><tr><th>对话模型</th><td>默认 <code>gpt-6-luna</code>。点「选择模型」查看 25 个预设，或刷新当前项目的 GPT 候选列表。也可以按 ID 搜索或手动填写。已停用的模型无法恢复，具体权限以服务端为准。网页检索需要支持 web_search 的模型。</td></tr>
@@ -120,9 +135,13 @@ nav{display:flex;gap:9px 17px;flex-wrap:wrap;margin-top:18px;font-size:15px}nav 
 <li><b>标准 TTS</b>有 13 种预设，每次最多朗读前 260 字。根据 <a href="https://developers.openai.com/api/docs/deprecations/">OpenAI 停用公告</a>，当前标准语音模型计划于 2027 年 1 月 6 日停用。届时可以切换至 Realtime 或系统语音。</li>
 <li><b>Realtime 单次朗读</b>可选 10 种预设或授权音色。每次最多合成前 110 字，读完一段再播放，不会常开麦克风。合成可能改变措辞，应用会核对返回的转录文本，发现差异时拒绝该段。请以屏幕文字为准。手表播放云端声音失败时会尝试本地朗读。</li></ul>
 <p>手机和手表的自动朗读开关独立。开启后可能自动把每轮回复发给 OpenAI 合成语音。系统静音时也可能播放，请在私密场合试用。</p>
-<h2>健康日记 · 从 Ultra 3 到手机或 Mac</h2>
+<h2 id="workout">在手机查看运动趋势和健康报告</h2>
+<p>iPhone 打开「健康 → 运动趋势与报告」。选 7 天或 30 天，勾选想看的指标，再点「读取并生成本机报告」。首次按系统提示授权所选类别。可选步数、步行和跑步距离、锻炼时长、活动能量、静息心率和采样平均心率。</p>
+<p>报告使用截至昨天的完整天数，缺失的读数会保留为空。可查看每日趋势、覆盖天数与上期比较，也可以预览并分享文字报告。想交给 GPT 时点「确认提问内容」，核对汇总、所选模型和费用，再点「同意发送一次」。发送至 OpenAI 的是汇总，不含逐日明细、身份、训练路线或项目摘录。AI 解读需单独配置 OpenAI API 密钥，提供商可能保留数据。</p>
+<p>「健康 → 运动记录」可读取最近 30 天最多 50 条体能训练。要补记已完成的运动，核对运动类型、日期和时长，授权后点「确认写入 Apple 健康」。写入只针对这一次训练，不补步数、热量或心率。若手表已有同一次训练，请勿重复补记。可在 iPhone「健康」个人资料中的 App 访问设置逐项调整。</p>
+<h2>今日汇总与 Mac 健康日记</h2>
 <ol class="steps">
-<li><strong>先在手机预览</strong><p>手表通过系统把记录同步到 iPhone 的「健康」。在手机 TizzyQ Dot 主页点「健康」，勾选步数、步行和跑步距离、活动能量、锻炼时长或采样平均心率，点「读取并预览今日汇总」，按需授权。仅请求读取，不写入健康。也可以手动填写。</p></li>
+<li><strong>先在手机预览</strong><p>手表通过系统把记录同步到 iPhone 的「健康」。在手机 TizzyQ Dot 主页点「健康」，勾选步数、步行和跑步距离、活动能量、锻炼时长或采样平均心率，点「读取并预览今日汇总」，按需授权。今日汇总只申请读取。也可以手动填写。</p></li>
 <li><strong>在手机直接分析</strong><p>本机速览无需密钥。需要 AI 时点「查看并确认提问」，核对具体服务和要发送的数字。健康提问与聊天分开，不附上记录日期或聊天历史，不调用搜索。只有本机速览时不调用 AI。选择 GPT 并确认后数字将交给 OpenAI，可能留存并计费。</p></li>
 <li><strong>或把汇总交给 Mac</strong><p>允许分享后，点「打开分享菜单」，选「隔空投送」，核对自己的 Mac。导出的是含日期和所选数字的明文 JSON。避免分享到网盘或聊天。Mac 运行 <code>bash WorkBuddy.command --mac</code>，点「健康日记 → 导入健康汇总」，选择文件，核对日期与数字。可以只看本机速览。若需线上分析，Mac 要单独输入本次 OpenAI 密钥并确认。该功能无需打开蓝牙遥控。使用后请清空窗口并自行删除导出文件。</p></li>
 </ol>
@@ -139,7 +158,7 @@ DOT_HEALTH_FLAG =</pre></details>
 <details><summary>有回答却没听到声音</summary><p>先在手机设置中保存并试听。检查手表媒体音量、耳机连接和中文系统语音。首次使用请手动点朗读。云端音频失败时手表会尝试使用本机中文语音。切换语音时先让两端都打开，必要时点「重连 iPhone」。</p></details>
 <details><summary>无法签名、编译或找不到设备</summary><p>让 WorkBuddy 查看工程内 .local-build 对应的 check.log、phone.log 或 device.log。请在 Xcode 核对账号、目标、系统组件及设备支持。如果卡在设备准备，请在 Xcode 中等 Prepare for Development 完成，按 <a href="https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components">Apple 指南</a>检查新的设备支持组件。若仍明确提示当前工具链不支持，可改用 Apple 芯片 Mac 搭配兼容的 Xcode 27.2 签名部署。日常遥控可继续用原 Intel Mac。</p></details>
 <details><summary>清空对话、移除密钥或卸载</summary><p>手表点「新对话」，手机试聊用清空按钮。更换模型或密钥时旧上下文隔离。普通请求保留约两分钟供重连，画图任务约四分钟。密钥可在「模型和声音」删除，这不会同时在 OpenAI 平台撤销密钥。如需撤销请到平台操作。卸载前建议先删除在本机保存的 Dot 邮箱、书签和密钥，并撤销 Mac 接收端的辅助功能权限。</p></details>
-<details><summary>这版验证到了哪一步</summary><p>已在 Linux Swift 测试配对、对话、语音分片、模拟 API、24 组绘图参数、图片分片恢复、健康汇总、模拟录音生命周期、实时语音事件、回执丢失、迟到打断、静音、播放进度、511 种选取组合、项目隔离、任务草稿、手机与手表通信和断线恢复。网页仅为本地交互演示，使用示例听写、预设回答和内置插画。Apple SDK 编译、开发签名、真机安装、HealthKit 授权、隔空投送、外放回声、延迟、真实语音、Dot 邮件与付费画图需在本地进一步验证。</p></details>
+<details><summary>这版验证到了哪一步</summary><p>已在 Linux 测试独立容器、双表切换、安装脚本模拟分支、配对、对话、语音分片、模拟 API、24 组绘图参数、图片分片恢复、健康汇总、模拟录音生命周期、实时语音事件、回执丢失、迟到打断、静音、播放进度、511 种选取组合、项目隔离、任务草稿、手机与手表通信和断线恢复。网页仅为本地交互演示，使用示例听写、预设回答和内置插画。Apple SDK 编译、开发签名、真机安装、HealthKit 授权、隔空投送、外放回声、延迟、真实语音、Dot 邮件与付费画图需在本地进一步验证。</p></details>
 <script>
 document.getElementById('copy').onclick=async()=>{
  const box=document.getElementById('command'),status=document.getElementById('copyStatus');
@@ -147,5 +166,5 @@ document.getElementById('copy').onclick=async()=>{
  catch(e){const selection=getSelection(),range=document.createRange();range.selectNodeContents(box);selection.removeAllRanges();selection.addRange(range);status.textContent='已选中完整指令，请按 ⌘C 复制。'}
 }
 </script>
-<footer>版本 3.3.0　·　<a href="https://support.apple.com/zh-cn/108052">Mac 型号</a>　·　<a href="https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device">开发者模式</a>　·　<a href="https://developer.apple.com/help/account/basics/about-your-developer-account">免费签名说明</a>　·　<a href="https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices">真机运行</a></footer>
+<footer>版本 3.4.0　·　<a href="https://support.apple.com/zh-cn/108052">Mac 型号</a>　·　<a href="https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device">开发者模式</a>　·　<a href="https://developer.apple.com/help/account/basics/about-your-developer-account">免费签名说明</a>　·　<a href="https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices">真机运行</a></footer>
 </main></body></html>

@@ -1,0 +1,25 @@
+name: tizzyq-dot
+services:
+  relay:
+    image: tizzyq-dot-relay:3.4
+    build: .
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=64m
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      DOT_CODEX_ENV: "${DOT_CODEX_ENV:-}"
+      DOT_PROJECT: "${DOT_PROJECT:-}"
+      DOT_BRANCH: "${DOT_BRANCH:-main}"
+      DOT_SUBMIT: "${DOT_SUBMIT:-0}"
+    volumes:
+      - account:/home/node/dot
+    pids_limit: 120
+    mem_limit: 768m
+volumes:
+  account:

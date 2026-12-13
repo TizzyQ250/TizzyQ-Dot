@@ -71,7 +71,7 @@ struct DotSky: View {
 @MainActor
 private struct PhoneHome: View {
     private enum Panel: String, Identifiable {
-        case settings, health, picture, dictation, live, projects, nativeDot
+        case settings, watch, health, picture, dictation, live, projects, nativeDot, cloud, xem
         var id: String { rawValue }
     }
     @ObservedObject var bridge: PhoneBridge
@@ -158,10 +158,13 @@ private struct PhoneHome: View {
                     Group {
                         switch item {
                         case .settings: PhoneSettings(bridge: bridge) { keepDraft in reset(keepDraft: keepDraft) }
+                        case .watch: WatchConnectionPanel(bridge: bridge)
                         case .health: HealthPanel(bridge: bridge)
                         case .live: LiveView(bridge: bridge)
                         case .projects: ProjectPanel(bridge: bridge)
                         case .nativeDot: NativeDotSheet(bridge: bridge)
+                        case .cloud: CloudPanel(bridge: bridge)
+                        case .xem: XEMPanel(bridge: bridge)
                         case .picture: ImageStudio(bridge: bridge, prompt: $pictureDraft)
                         case .dictation:
                             if ready && !web && question.isEmpty {
@@ -293,9 +296,18 @@ private struct PhoneHome: View {
                 VStack(alignment: .leading, spacing: 7) {
                     Text(web ? "联网查" : "你好，我是 TizzyQ")
                         .font(.system(.title3, design: .rounded, weight: .bold))
-                    Label(bridge.watchStatus, systemImage: "applewatch")
+                    Button { present(.watch) } label: {
+                        HStack(spacing: 4) {
+                            Label(bridge.watchStatus, systemImage: "applewatch")
+                            Image(systemName: "chevron.right").font(.caption2)
+                        }
                         .foregroundStyle(bridge.watchReady ? Color.teal : Color.secondary)
                         .font(.footnote)
+                        .multilineTextAlignment(.leading)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .accessibilityHint("打开手表安装与连接，检查当前手表")
                     Button { present(.settings) } label: {
                         HStack(spacing: 4) {
                             Text(bridge.model).multilineTextAlignment(.leading)
@@ -307,6 +319,21 @@ private struct PhoneHome: View {
                 }
                 Spacer(minLength: 0)
             }
+            CloudEntry(relay: bridge.codex) { present(.cloud) }
+            Button { present(.xem) } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "bubble.left.and.text.bubble.right.fill")
+                    Text("xem API").font(.subheadline.bold())
+                    Text("独立对话 · 第三方").font(.caption).foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.footnote)
+                }
+                .padding(.horizontal, 14).frame(minHeight: 48)
+                .background(Color.teal.opacity(0.09), in: RoundedRectangle(cornerRadius: 18))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("检查本机连接，配置独立的 xem 密钥并选择对话模型")
             Picker("窗口", selection: Binding(get: { web }, set: switchWindow)) {
                 Text("对话").tag(false)
                 Text("联网查").tag(true)
@@ -351,7 +378,7 @@ private struct PhoneHome: View {
             if web {
                 Text("联网查通过 iPhone 搜索网页。请在 OpenAI 中选择支持搜索的模型并设置个人 API 密钥。")
             } else {
-                Text("输入文字或使用语音听写，再添加个人 OpenAI API 密钥即可发送。云端服务按用量计费。")
+                Text("当前窗口使用 OpenAI API，需添加个人密钥并按用量计费。使用第三方服务请打开上方的「xem API」。")
             }
             if !ready {
                 Button { present(.nativeDot) } label: {
@@ -700,6 +727,70 @@ private struct PhoneHome: View {
 }
 
 @MainActor
+private struct WatchConnectionPanel: View {
+    @ObservedObject var bridge: PhoneBridge
+    @Environment(\.dismiss) private var dismiss
+
+    private var hint: String {
+        switch bridge.watchState {
+        case .checking, .switching: return "让两台设备靠近并保持解锁，等待系统连接。"
+        case .failed, .unsupported: return "请确认 iPhone 支持 Apple Watch 配对，重新打开两端 App 再检查。"
+        case .unpaired: return "先在 iPhone 的 Watch App 里配对手表。"
+        case .missing: return "如果刚安装，请稍等片刻。仍未检测到时，按下方步骤在 Watch App 里安装。"
+        case .installed: return "已检测到 App。请在当前手表上打开 TizzyQ Dot，再检查连接。"
+        case .online: return "当前手表可以联系这台 iPhone。此检查不调用 OpenAI，也不验证 API 密钥。"
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Label(bridge.watchStatus, systemImage: bridge.watchReady ? "checkmark.circle.fill" : "applewatch")
+                        .font(.headline)
+                        .foregroundStyle(bridge.watchReady ? Color.teal : Color.primary)
+                    Text(hint).font(.subheadline)
+                    Button { bridge.start() } label: {
+                        HStack {
+                            Label("重新检查", systemImage: "arrow.clockwise")
+                            Spacer()
+                            if let time = bridge.watchCheckedAt {
+                                Text(time, format: .dateTime.hour().minute().second())
+                                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                                    .accessibilityLabel("上次检查 \(time.formatted(date: .omitted, time: .standard))")
+                            }
+                        }
+                    }
+                } header: {
+                    Text("当前活动手表")
+                } footer: {
+                    Text("iPhone 每次只连接一块手表。请在 Watch App 核对机型，分别检查 Series 6 和 Ultra 3。")
+                }
+                Section("切换和安装") {
+                    Label("在 iPhone 打开 Watch App，轻点「所有手表」，选择要使用的手表。若已开启自动切换，请先戴好并解锁目标手表。", systemImage: "1.circle")
+                    Label("回到「我的手表」，轻点「App」（部分版本直接下滑），在「可用 App」中找到 TizzyQ Dot，轻点「安装」。已安装可跳过这一步。", systemImage: "2.circle")
+                    Label("等图标出现在手表上，打开两端的 TizzyQ Dot，回到这里点「重新检查」。换另一块表时重复以上步骤。", systemImage: "3.circle")
+                }
+                .font(.subheadline)
+                Section("找不到 App 或一直在安装") {
+                    Text("请检查蓝牙、Wi-Fi 和手表剩余空间。开发版还需要有效签名。请在 Mac 上运行安装助手，检查目标手表的开发者模式和签名。")
+                    Text("iPhone 端只能检查系统报告的状态。安装由 Watch App 或 Xcode 完成。切表会结束原手表的通话和等待中的请求，已提交的请求仍可能计费。")
+                }
+                .font(.footnote).foregroundStyle(.secondary)
+            }
+            .scrollContentBackground(.hidden)
+            .background(DotSky())
+            .navigationTitle("手表安装与连接")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } }
+            }
+            .onAppear { bridge.start() }
+        }
+    }
+}
+
+@MainActor
 private struct PhoneSettings: View {
     @ObservedObject var bridge: PhoneBridge
     @StateObject private var speaker = PhoneSpeaker()
@@ -714,6 +805,7 @@ private struct PhoneSettings: View {
     @State private var realtime: Bool
     @State private var customID: String
     @State private var newKey = ""
+    @State private var checkWatch = false
     @State private var deleting = false
     @State private var error: String?
     @AppStorage("dot.live.openai.consent.v1") private var liveConsent = false
@@ -793,6 +885,9 @@ private struct PhoneSettings: View {
             }
             .sheet(isPresented: $catalogue) {
                 ModelBrowser(selected: $openModel, account: account)
+            }
+            .sheet(isPresented: $checkWatch) {
+                WatchConnectionPanel(bridge: bridge)
             }
             .onChange(of: newKey) { _, _ in cancelLookup() }
             .onChange(of: changed) { _, _ in speaker.stop() }
@@ -988,7 +1083,12 @@ private struct PhoneSettings: View {
 
     private var connectionSection: some View {
         Section("连接和隐私") {
-            Label(bridge.watchStatus, systemImage: "applewatch")
+            Button { checkWatch = true } label: {
+                VStack(alignment: .leading, spacing: 5) {
+                    Label("手表安装与连接", systemImage: "applewatch").font(.body)
+                    Text(bridge.watchStatus).foregroundStyle(.secondary)
+                }
+            }
             Text("手表通过配对的 iPhone 访问模型。若连接失败，请把设备放在一起，打开两端的 App 后重试。")
             #if DOT_HEALTH
             Text("Apple Watch 的健康数据由系统同步至 iPhone。在「健康」中选择数据并授权，再决定是否交给模型或通过隔空投送发给 Mac。")

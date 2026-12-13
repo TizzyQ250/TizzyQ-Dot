@@ -1,5 +1,5 @@
 #!/bin/bash
-# TizzyQ-Dot private sync v1. A copy can be installed as this clone's post-commit hook.
+# TizzyQ-Dot private sync v2. A copy can be installed as this clone's post-commit hook.
 set -euo pipefail
 export PATH="$PATH:/usr/local/bin:/opt/homebrew/bin"
 export GH_HOST=github.com GH_PROMPT_DISABLED=1 GIT_TERMINAL_PROMPT=0
@@ -9,7 +9,7 @@ project="TizzyQ-Dot"
 repository="$owner/$project"
 endpoint="https://github.com/$repository.git"
 base=455be019f518511cd00bf2d1a649b4ce7e617ad3
-tag=v3.3.0
+tags=(v3.3.0)
 mode="${1:---push}"
 source_file="$0"
 fail() { printf 'TizzyQ Dot · %s\n' "$1" >&2; exit 1; }
@@ -17,7 +17,7 @@ help_sync() {
   cat <<'HELP'
 bash SyncGitHub.command --setup    首次使用，创建或检查指定私有仓库，推送并启用本地同步
 bash SyncGitHub.command --check    只检查身份、可见性及远端状态
-bash SyncGitHub.command --push     仅推送已提交的 main 与 3.3.0 标签
+bash SyncGitHub.command --push     仅推送已提交的 main、v3.3.0 和本地已有的 v3.4.0 标签
 bash SyncGitHub.command --enable   为本地副本启用提交后同步
 bash SyncGitHub.command --disable  关闭本地提交后同步，保留本地提交
 HELP
@@ -43,8 +43,25 @@ if [[ "$mode" == --disable ]]; then
   exit 0
 fi
 [[ "$(git symbolic-ref -q --short HEAD || true)" == main ]] || fail '仅同步 main 分支。'
-[[ "$(git rev-parse --verify "refs/tags/$tag^{commit}" 2>/dev/null || true)" == "$base" ]] || fail '缺少匹配的原始发布标签。'
-git merge-base --is-ancestor "$base" HEAD || fail '本地 main 不包含原始发布版本。'
+local_id="$(git rev-parse refs/heads/main)"
+[[ "$(git rev-parse --verify 'refs/tags/v3.3.0^{commit}' 2>/dev/null || true)" == "$base" ]] || fail '缺少匹配的原始发布标签。'
+git merge-base --is-ancestor "$base" "$local_id" || fail '本地 main 不包含原始发布版本。'
+if git show-ref --verify --quiet refs/tags/v3.4.0; then
+  tags+=(v3.4.0)
+fi
+refnames=(refs/heads/main)
+objects=("$local_id")
+pushspecs=("$local_id:refs/heads/main")
+for tag in "${tags[@]}"; do
+  ref="refs/tags/$tag"
+  object="$(git rev-parse --verify "$ref")"
+  commit="$(git rev-parse --verify "$object^{commit}" 2>/dev/null)" || fail "$tag 必须指向一个提交。"
+  git merge-base --is-ancestor "$base" "$commit" && git merge-base --is-ancestor "$commit" "$local_id" ||
+    fail "$tag 不在本地 main 的发布历史中。"
+  refnames+=("$ref")
+  objects+=("$object")
+  pushspecs+=("$object:$ref")
+done
 if [[ "$mode" == --setup ]] && ! git remote | grep -qx origin; then
   git remote add origin "$endpoint"
 fi
@@ -86,42 +103,49 @@ fi
 github_git() {
   git -c credential.helper= -c 'credential.helper=!gh auth git-credential' "$@"
 }
-local_id="$(git rev-parse refs/heads/main)"
-local_tag="$(git rev-parse "refs/tags/$tag")"
 read_remote() {
-  local refs
-  refs="$(github_git ls-remote --refs origin refs/heads/main "refs/tags/$tag")" || fail '无法读取远端引用。'
-  remote_id="$(printf '%s\n' "$refs" | awk '$2=="refs/heads/main" {print $1}')"
-  remote_tag="$(printf '%s\n' "$refs" | awk -v tag="refs/tags/$tag" '$2==tag {print $1}')"
+  local refs i actual
+  refs="$(github_git ls-remote --refs origin "${refnames[@]}")" || fail '无法读取远端引用。'
+  in_sync=true
+  for i in "${!refnames[@]}"; do
+    actual="$(printf '%s\n' "$refs" | awk -v ref="${refnames[$i]}" '$2==ref {print $1}')"
+    if [[ "$i" == 0 ]]; then
+      remote_id="$actual"
+    elif [[ -n "$actual" && "$actual" != "${objects[$i]}" ]]; then
+      fail "远端 ${refnames[$i]} 标签不同，未覆盖。"
+    fi
+    [[ "$actual" == "${objects[$i]}" ]] || in_sync=false
+  done
 }
 read_remote
 if [[ "$mode" == --check ]]; then
   echo "私有仓库 $repository"
   echo "本地 main  $local_id"
   echo "远端 main  ${remote_id:-尚未上传}"
+  echo "核对标签  ${tags[*]}"
+  echo "提交与标签均已同步  $in_sync"
   echo "提交后同步  $(git config --local --get tizzyq.syncEnabled || echo false)"
   exit 0
 fi
-[[ -z "$remote_tag" || "$remote_tag" == "$local_tag" ]] || fail '远端版本标签不同，未覆盖。'
 if [[ -n "$remote_id" && "$remote_id" != "$local_id" ]]; then
   git merge-base --is-ancestor "$remote_id" "$local_id" 2>/dev/null ||
     fail '远端有本地尚未整合的更新。请先取回并核对，不会强行覆盖。'
 fi
-if [[ "$local_id" != "$remote_id" || "$local_tag" != "$remote_tag" ]]; then
+if [[ "$in_sync" != true ]]; then
   # Block accidental force-adds and private exports even when a later commit removed them.
   scan_from="${remote_id:-$base}"
   paths="$(git -c core.quotePath=false log --format= --name-only --no-renames --full-history "$scan_from..$local_id")" ||
     fail '无法检查更新中的文件路径。'
-  if printf '%s\n' "$paths" | grep -Ei '(^|/)(Personal[^/]*\.xcconfig|Secrets[^/]*\.(plist|xcconfig)|\.env(\..*)?|conversations[^/]*\.json|chat\.html|export\.xml|xcuserdata|\.local-build|apple_health_export|DerivedData|\.secrets)(/|$)|\.(p12|p8|cer|pem|key|mobileprovision|provisionprofile|keychain|gpx|ipa|zip|bundle|log|sqlite)$' >/dev/null; then
+  if printf '%s\n' "$paths" | grep -Ei '(^|/)(Personal[^/]*\.xcconfig|Secrets[^/]*\.(plist|xcconfig)|\.env(\..*)?|conversations[^/]*\.json|chat\.html|export\.xml|TizzyQ-Dot-Health[^/]*\.json|node_modules|\.codex|cloud\.env|auth\.json|pairing|relay-data|xcuserdata|\.local-build|apple_health_export|DerivedData|\.secrets)(/|$)|\.(p12|p8|cer|pem|key|mobileprovision|provisionprofile|keychain|gpx|ipa|zip|bundle|log|sqlite|tizzyqhealth|health\.json)$' >/dev/null; then
     fail '更新历史包含个人配置、导出或构建文件，请先在本地检查。'
   fi
-  # Push only the reviewed commit and original tag, never an arbitrary local branch or working file.
-  github_git -c push.followTags=false push --atomic origin "$local_id:refs/heads/main" "$local_tag:refs/tags/$tag" ||
+  # Only allowlisted release tags and the inspected main commit, even if followTags is configured.
+  github_git -c push.followTags=false push --atomic origin "${pushspecs[@]}" ||
     fail '推送未成功。请检查访问范围和远端更新。'
   read_remote
 fi
-[[ "$local_id" == "$remote_id" && "$local_tag" == "$remote_tag" ]] || fail '远端提交或标签未通过校验，请稍后重试。'
-echo "已核对 https://github.com/$repository/commit/$local_id 及 $tag"
+[[ "$in_sync" == true ]] || fail '远端提交或标签未通过校验，请稍后重试。'
+echo "已核对 https://github.com/$repository/commit/$local_id 及 ${tags[*]}"
 if [[ "$mode" == --setup ]]; then
   git config --local branch.main.remote origin
   git config --local branch.main.merge refs/heads/main

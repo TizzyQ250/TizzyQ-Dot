@@ -78,6 +78,7 @@ final class AssistantModel: NSObject, ObservableObject {
     private var realtime = false
     private var task: Task<Void, Never>?
     private var probe: Task<Void, Never>?
+    private var probeID: UUID?
     private var activeID: UUID?
     private var clip: Data?
     private var clipVoice: String?
@@ -107,33 +108,49 @@ final class AssistantModel: NSObject, ObservableObject {
     }
 
     func reconnect() {
+        cancelProbe()
+        start()
+    }
+
+    private func cancelProbe() {
+        probeID = nil
         probe?.cancel()
         probe = nil
-        start()
+        label = ""
     }
 
     private func refresh() {
         guard let session else { return }
         guard session.activationState == .activated else {
+            cancelProbe()
             isOnline = false
             connectionHint = "正在激活配对服务…"
             return
         }
         guard session.isCompanionAppInstalled else {
+            cancelProbe()
             isOnline = false
             connectionHint = "请先在配对的 iPhone 安装并打开 TizzyQ Dot。"
             return
         }
         isOnline = session.isReachable
         guard isOnline else {
-            connectionHint = "靠近 iPhone，打开蓝牙和手机端 TizzyQ Dot。"
+            cancelProbe()
+            connectionHint = "在 iPhone 的 Watch App 里选中这块表，再打开手机端 TizzyQ Dot。"
             return
         }
         connectionHint = label.isEmpty ? "已连接，正在检查设置。" : label
         guard probe == nil, state != .sending else { return }
+        let id = UUID()
+        probeID = id
         probe = Task { [weak self] in
             guard let self else { return }
-            defer { self.probe = nil }
+            defer {
+                if self.probeID == id {
+                    self.probe = nil
+                    self.probeID = nil
+                }
+            }
             do {
                 let info = try await self.queryStatus()
                 try Task.checkCancellation()
@@ -146,7 +163,11 @@ final class AssistantModel: NSObject, ObservableObject {
 
     private func configure(_ response: BridgeReply) {
         if !response.profile.isEmpty {
-            if !profile.isEmpty && profile != response.profile {
+            // 3.4 adds a per-activation suffix. Keep this Watch's own turns
+            // when switching back, but never poll an old activation's job.
+            let settings = profile.prefix { $0 != "." }
+            let next = response.profile.prefix { $0 != "." }
+            if !profile.isEmpty && settings != next {
                 turns = []
                 clearArt()
                 clearClip()
@@ -277,7 +298,7 @@ final class AssistantModel: NSObject, ObservableObject {
             }
             try Task.checkCancellation()
             guard response.profile == initialProfile, profile == initialProfile else {
-                throw AssistantIssue("手机端设置已变化，请重新提问。")
+                throw AssistantIssue("手表已切换或手机设置已变化，请重新提问。")
             }
             switch response.state {
             case .waiting:
@@ -327,7 +348,7 @@ final class AssistantModel: NSObject, ObservableObject {
                 let info = try await self.queryStatus()
                 try Task.checkCancellation()
                 self.configure(info)
-                guard let enabled = info.imageEnabled else { throw AssistantIssue("请先将 iPhone 端更新到 3.3。") }
+                guard let enabled = info.imageEnabled else { throw AssistantIssue("请先将 iPhone 端更新到 3.4。") }
                 guard enabled else { throw AssistantIssue("请先在 iPhone 上设置 OpenAI API 密钥。") }
                 let result = try await self.operation(.image, id: id, text: description)
                 guard !Task.isCancelled, self.artID == id, let jpeg = result.1 else { return }

@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import SwiftUI
 import WatchKit
@@ -21,6 +22,31 @@ enum Style {
     static let stop = Color(red: 1, green: 0.53, blue: 0.48)
 }
 
+// Size the interface in points, independently of the paired watch's name,
+// product identifier or the version of watchOS it runs.
+struct WatchLayout {
+    let screen: CGSize
+
+    @MainActor static let current = WatchLayout(screen: WKInterfaceDevice.current().screenBounds.size)
+
+    var short: Bool { screen.width <= 162 || screen.height <= 197 }
+    var compact: Bool { screen.width <= 184 || screen.height <= 224 }
+    var portrait: CGFloat { short ? 50 : compact ? 56 : 65 }
+    var gallery: CGFloat { short ? 68 : compact ? 86 : 103 }
+    var callPortrait: CGFloat { short ? 44 : compact ? 52 : 58 }
+}
+
+private struct LowPowerKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var watchLowPower: Bool {
+        get { self[LowPowerKey.self] }
+        set { self[LowPowerKey.self] = newValue }
+    }
+}
+
 // Keep the system's refraction on controls only. Stronger contrast, reduced
 // transparency, always-on screens and older versions all get opaque surfaces.
 private struct WatchGlass: ViewModifier {
@@ -29,9 +55,12 @@ private struct WatchGlass: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var still
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.isLuminanceReduced) private var dimmed
+    @Environment(\.watchLowPower) private var lowPower
 
     func body(content: Content) -> some View {
-        if #available(watchOS 26.0, *), !opaque, !dimmed, contrast == .standard {
+        // On 40/44 mm watches reserve glass compositing for the main action.
+        if #available(watchOS 26.0, *), !opaque, !dimmed, !lowPower,
+           contrast == .standard, primary || !WatchLayout.current.compact {
             content
                 .background(primary ? Style.mint : Color.clear, in: Capsule())
                 .glassEffect(.regular.tint(primary ? Style.mint : Style.lavender.opacity(0.13))
@@ -45,7 +74,6 @@ private struct WatchGlass: ViewModifier {
 
 struct PadButtonStyle: ButtonStyle {
     var primary = false
-    var height: CGFloat = 40
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -53,10 +81,10 @@ struct PadButtonStyle: ButtonStyle {
             .lineLimit(1)
             .minimumScaleFactor(0.74)
             .padding(.horizontal, 4)
-            .frame(maxWidth: .infinity, minHeight: height)
+            .frame(maxWidth: .infinity, minHeight: 40)
             .foregroundStyle(primary ? Color.black : Color.white)
             .modifier(WatchGlass(primary: primary))
-            .contentShape(Capsule())
+            .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.64 : 1)
     }
 }
@@ -93,7 +121,9 @@ private struct WatchHome: View {
     @State private var remote = false
     @State private var practice = false
     @Environment(\.scenePhase) private var scenePhase
-    private var compact: Bool { WKInterfaceDevice.current().screenBounds.height < 220 }
+    @Environment(\.isLuminanceReduced) private var dimmed
+    @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+    private var compact: Bool { WatchLayout.current.compact }
 
     var body: some View {
         Group {
@@ -106,15 +136,21 @@ private struct WatchHome: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .environment(\.watchLowPower, lowPower)
         .background {
             ZStack {
                 Color.black
-                RadialGradient(colors: [Style.lavender.opacity(0.26), .clear],
-                               center: UnitPoint(x: 0.33, y: 0.21), startRadius: 0, endRadius: 142)
-                RadialGradient(colors: [Style.mint.opacity(0.14), .clear],
-                               center: UnitPoint(x: 0.88, y: 0.79), startRadius: 0, endRadius: 107)
+                if !dimmed && !lowPower {
+                    RadialGradient(colors: [Style.lavender.opacity(0.26), .clear],
+                                   center: UnitPoint(x: 0.33, y: 0.21), startRadius: 0, endRadius: 142)
+                    RadialGradient(colors: [Style.mint.opacity(0.14), .clear],
+                                   center: UnitPoint(x: 0.88, y: 0.79), startRadius: 0, endRadius: 107)
+                }
             }
             .ignoresSafeArea()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
+            lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
         .onAppear { assistant.start() }
         .onChange(of: assistant.state) { _, state in
@@ -147,12 +183,12 @@ private struct WatchHome: View {
                     .buttonStyle(PadButtonStyle(primary: true))
                 if link.lastMac != nil {
                     Button("选择其他 Mac") { link.start() }
-                        .buttonStyle(PadButtonStyle(height: 34))
+                        .buttonStyle(PadButtonStyle())
                 }
                 Button("离线练习") { practice = true }
                     .buttonStyle(PadButtonStyle())
                 Button("返回") { remote = false }
-                    .buttonStyle(PadButtonStyle(height: 35))
+                    .buttonStyle(PadButtonStyle())
             }
         case .scanning:
             ScrollView {
@@ -237,7 +273,7 @@ private struct WatchHome: View {
 
     private var cancel: some View {
         Button("取消") { link.stop() }
-            .buttonStyle(PadButtonStyle(height: 36))
+            .buttonStyle(PadButtonStyle())
     }
 }
 

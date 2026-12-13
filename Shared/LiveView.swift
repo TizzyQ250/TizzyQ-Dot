@@ -29,7 +29,9 @@ struct LiveView: View {
         self.model = model
         _call = StateObject(wrappedValue: LiveCall(model: model))
     }
-    private var compact: Bool { WKInterfaceDevice.current().screenBounds.height < 220 }
+    @Environment(\.watchLowPower) private var lowPower
+    private var layout: WatchLayout { WatchLayout.current }
+    private var showSideMeters: Bool { !layout.compact && !lowPower && !still }
     private let accent = Style.mint
     private let lilac = Style.lavender
     #else
@@ -67,6 +69,9 @@ struct LiveView: View {
                                   reply: call.replyText, level: call.level)
     }
     private var volume: CGFloat {
+        #if os(watchOS)
+        guard !lowPower else { return 0 }
+        #endif
         guard !still && active && running && call.level.isFinite else { return 0 }
         if call.muted && call.phase != .speaking { return 0 }
         return CGFloat(min(1, max(0, call.level)))
@@ -291,6 +296,15 @@ struct LiveView: View {
         #endif
     }
 
+    private var animateRing: Bool {
+        #if os(watchOS)
+        // Small watches display the latest measured level directly.
+        return showSideMeters
+        #else
+        return !still
+        #endif
+    }
+
     private func avatar(size: CGFloat) -> some View {
         ZStack {
             Circle()
@@ -299,7 +313,7 @@ struct LiveView: View {
             Circle()
                 .stroke(color.opacity(0.32), lineWidth: 1 + volume * 2)
                 .scaleEffect(0.91 + volume * 0.15)
-                .animation(still ? nil : .easeOut(duration: 0.14), value: volume)
+                .animation(animateRing ? .easeOut(duration: 0.14) : nil, value: volume)
             Companion(mood: mood, size: size * 0.92)
         }
         .frame(width: size, height: size)
@@ -404,11 +418,11 @@ struct LiveView: View {
         VStack(spacing: 4) {
             status.font(.footnote)
             ScrollView {
-                VStack(spacing: 5) {
+                LazyVStack(spacing: 5) {
                     HStack(spacing: 3) {
-                        wave(width: 2, height: 18)
-                        avatar(size: compact ? 40 : 58)
-                        wave(width: 2, height: 18)
+                        if showSideMeters { wave(width: 2, height: 18) }
+                        avatar(size: layout.callPortrait)
+                        if showSideMeters { wave(width: 2, height: 18) }
                     }
                     if running && (!call.userText.isEmpty || !call.replyText.isEmpty) {
                         let recent = (call.phase == .hearing && !call.userText.isEmpty) || call.replyText.isEmpty
@@ -417,10 +431,12 @@ struct LiveView: View {
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity)
                         writeToDot
+                    }
+                    message.fixedSize(horizontal: false, vertical: true)
+                    if running && (!call.userText.isEmpty || !call.replyText.isEmpty) {
                         Divider()
                         captions
                     }
-                    message.fixedSize(horizontal: false, vertical: true)
                     if running && call.usingProject { Text("正在使用项目摘录").font(.caption2).foregroundStyle(accent) }
                     if !running { retry }
                     Text("OpenAI · 按量计费").foregroundStyle(Style.secondary).font(.caption2)
@@ -439,6 +455,7 @@ struct LiveView: View {
                         Image(systemName: "phone.down.fill").foregroundStyle(.white)
                             .frame(maxWidth: .infinity, minHeight: 40)
                             .background(Color(red: 0.76, green: 0.12, blue: 0.21), in: Capsule())
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("挂断")
@@ -447,8 +464,8 @@ struct LiveView: View {
                     }
                     .accessibilityLabel("打断回答")
                 }
-                .buttonStyle(PadButtonStyle(height: 40))
-                .padding(.horizontal, 4)
+                .buttonStyle(PadButtonStyle())
+                .padding(.horizontal, layout.short ? 2 : 4)
             }
         }
         .background {

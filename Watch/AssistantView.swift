@@ -27,7 +27,7 @@ private func collectWatchText(_ draft: Binding<String>, suggestions: [String]? =
 }
 
 @MainActor
-private struct WatchPromptField: View {
+struct WatchPromptField: View {
     let label: String
     @Binding var draft: String
     @Binding var error: String?
@@ -35,13 +35,14 @@ private struct WatchPromptField: View {
     var body: some View {
         HStack(spacing: 4) {
             TextField(label, text: $draft)
-                .accessibilityHint("轻点后用系统键盘编辑文字")
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .accessibilityHint("轻点后选择手写、听写或在 iPhone 输入")
             Button {
                 collectWatchText($draft, error: $error)
             } label: {
                 Image(systemName: "mic.fill")
             }
-            .buttonStyle(PadButtonStyle(height: 40))
+            .buttonStyle(PadButtonStyle())
             .frame(width: 40)
             .accessibilityLabel(draft.isEmpty ? "语音输入" : "追加听写")
         }
@@ -53,7 +54,7 @@ private struct WatchPromptField: View {
 
 private struct WatchInputHint: View {
     var body: some View {
-        Text("轻点文字框打字或修改，点麦克风后选听写。键盘与听写选项取决于 watchOS 和语言设置。")
+        Text("轻点文字框编辑，点麦克风后选听写。没有全键盘时可试试手写，或在配对 iPhone 上点输入通知。输入方式随机型和语言而异。")
             .font(.footnote).foregroundStyle(Style.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -96,7 +97,9 @@ private enum QueryKind: String {
 struct AssistantView: View {
     @ObservedObject var model: AssistantModel
     let openRemote: () -> Void
-    private enum Screen { case home, tools, input, chat, clear, breathe, gallery, web, sound, health, art, nativeDot, liveCheck }
+    private enum Screen { case home, tools, input, chat, clear, breathe, gallery, web, sound, health, art, nativeDot, liveCheck, cloud, xem }
+    @StateObject private var cloud = WatchCloudSession()
+    @StateObject private var xem = WatchXEMSession()
     @ObservedObject private var dot: WatchDotSession
     @State private var dotOrigin: Screen = .home
     @State private var confirmReplacement = false
@@ -130,7 +133,7 @@ struct AssistantView: View {
         (.explore, "去哪里探险？"), (.lullaby, "今天也辛苦啦。")
     ]
 
-    private var compact: Bool { WKInterfaceDevice.current().screenBounds.height < 220 }
+    private var layout: WatchLayout { WatchLayout.current }
     private var hasChat: Bool { !model.turns.isEmpty || model.state != .idle }
     private var canSend: Bool { model.isOnline && model.state != .sending && !model.drawing }
     private var trimmed: String { draft.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -141,7 +144,7 @@ struct AssistantView: View {
 
     var body: some View {
         Group {
-            if dimmed && (screen == .input || screen == .chat || screen == .web || screen == .art || screen == .nativeDot) {
+            if dimmed && (screen == .input || screen == .chat || screen == .web || screen == .art || screen == .nativeDot || screen == .cloud || screen == .xem) {
                 Companion(mood: .sleep, size: 62)
             } else {
                 switch screen {
@@ -157,6 +160,10 @@ struct AssistantView: View {
                 case .health: healthGuide
                 case .nativeDot:
                     DotTaskView(model: model, session: dot) { screen = dotOrigin }.privacySensitive()
+                case .xem:
+                    WatchXEMView(session: xem) { screen = .tools }.privacySensitive()
+                case .cloud:
+                    WatchCloudView(session: cloud) { screen = .tools }.privacySensitive()
                 case .liveCheck:
                     LiveCheckPanel(model: model) { screen = .tools }.privacySensitive()
                 case .art:
@@ -177,7 +184,7 @@ struct AssistantView: View {
                 .frame(width: 6, height: 6)
             Text(model.isOnline ? "iPhone 已连接" : "iPhone 离线")
                 .foregroundStyle(Style.secondary)
-                .font(.system(size: 13, weight: .medium))
+                .font(.system(size: layout.short ? 12 : 13, weight: .medium))
                 .lineLimit(1).minimumScaleFactor(0.8)
         }
     }
@@ -195,7 +202,7 @@ struct AssistantView: View {
                 Text("原生 Dot")
             }
         }
-        .buttonStyle(PadButtonStyle(height: compact ? 35 : 39))
+        .buttonStyle(PadButtonStyle())
         .accessibilityLabel("原生 Dot")
         .accessibilityValue(dot.state.status)
         .accessibilityHint("编辑任务，核对后传给配对的 iPhone")
@@ -215,11 +222,11 @@ struct AssistantView: View {
                     ZStack {
                         Circle().fill(Style.lavender.opacity(0.10))
                             .overlay(Circle().stroke(Style.lavender.opacity(0.26), lineWidth: 0.8))
-                        Companion(mood: greetingVisible ? reply.0 : .idle, size: compact ? 50 : 65)
+                        Companion(mood: greetingVisible ? reply.0 : .idle, size: layout.portrait)
                         Image(systemName: "sparkle").foregroundStyle(Style.mint)
-                            .font(.caption2).offset(x: compact ? -20 : -27, y: -11)
+                            .font(.caption2).offset(x: -0.4 * layout.portrait, y: -11)
                     }
-                    .frame(width: compact ? 50 : 65, height: compact ? 50 : 65)
+                    .frame(width: layout.portrait, height: layout.portrait)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -230,15 +237,24 @@ struct AssistantView: View {
                     try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
                     if !Task.isCancelled { greetingVisible = false }
                 }
-                VStack(spacing: 4) {
-                    connection
+                VStack(spacing: 3) {
+                    if layout.short && greetingVisible {
+                        Text(reply.1)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Style.lavender)
+                            .lineLimit(1).minimumScaleFactor(0.72)
+                    } else {
+                        connection
+                    }
                     dotShortcut
                 }
             }
-            Text(greetingVisible ? reply.1 : "TizzyQ Dot · 点我")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Style.lavender)
-                .onTapGesture(perform: greet)
+            if !layout.short {
+                Text(greetingVisible ? reply.1 : "TizzyQ Dot · 点我")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Style.lavender)
+                    .onTapGesture(perform: greet)
+            }
         }
     }
 
@@ -250,58 +266,129 @@ struct AssistantView: View {
                     model.stopSpeaking()
                     live = true
                 } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "waveform")
+                    HStack(spacing: 3) {
+                        if !layout.compact { Image(systemName: "waveform") }
                         Text("通话")
                     }
                 }
                 .accessibilityLabel("实时语音通话")
                 .accessibilityHint("通过 iPhone 连接 OpenAI，按用量计费")
-                .buttonStyle(PadButtonStyle(primary: true, height: compact ? 36 : 40))
+                .buttonStyle(PadButtonStyle(primary: true))
                 .disabled(model.state == .sending || model.drawing)
                 Button { begin(.ask, voice: true) } label: {
                     Image(systemName: "mic.fill")
                 }
                 .accessibilityLabel("听写提问")
                 .accessibilityHint("在系统输入中选择听写，核对文字后发送")
-                .buttonStyle(PadButtonStyle(height: compact ? 36 : 40))
-                .frame(width: compact ? 36 : 40)
+                .buttonStyle(PadButtonStyle())
+                .frame(width: 40)
                 .disabled(model.state == .sending || model.drawing)
                 Button {
                     if hasChat { screen = .chat } else { begin(.ask) }
                 } label: {
-                    Text(hasChat ? "继续聊" : "打字问")
+                    if layout.compact {
+                        Text(hasChat ? "继续" : "打字")
+                    } else {
+                        Text(hasChat ? "继续聊" : "打字问")
+                    }
                 }
-                .buttonStyle(PadButtonStyle(height: compact ? 36 : 40))
+                .buttonStyle(PadButtonStyle())
                 .accessibilityLabel(hasChat ? "继续对话" : "打字问 TizzyQ")
             }
-            HStack(spacing: 4) {
-                Button(action: openWeb) {
-                    Image(systemName: "globe").font(.system(size: 17, weight: .semibold))
+            // Four controls side-by-side would shrink to 30–36 pt on a
+            // Series 6. Keep two columns and let Page scroll with the Crown.
+            if layout.compact {
+                HStack(spacing: 5) {
+                    webShortcut
+                    artShortcut
                 }
-                .accessibilityLabel("联网查")
-                .frame(width: compact ? 32 : 36)
-                Button(model.drawing ? "画图中" : "画图") {
-                    model.stopSpeaking()
-                    screen = .art
+                HStack(spacing: 5) {
+                    toolsShortcut
+                    remoteShortcut
                 }
-                .accessibilityLabel(model.drawing ? "查看画图进度" : "画图")
-                Button("工具") { screen = .tools }
-                Button("遥控") {
-                    if model.state == .speaking { model.stopSpeaking() }
-                    openRemote()
+            } else {
+                HStack(spacing: 4) {
+                    webShortcut
+                    artShortcut
+                    toolsShortcut
+                    remoteShortcut
                 }
             }
-            .buttonStyle(PadButtonStyle(height: compact ? 35 : 39))
         }
+    }
+
+    private var webShortcut: some View {
+        Button(action: openWeb) {
+            HStack(spacing: 3) {
+                Image(systemName: "globe")
+                if layout.compact { Text("联网") }
+            }
+        }
+        .buttonStyle(PadButtonStyle())
+        .accessibilityLabel("联网查")
+    }
+
+    private var artShortcut: some View {
+        Button {
+            model.stopSpeaking()
+            screen = .art
+        } label: {
+            HStack(spacing: 3) {
+                if layout.compact { Image(systemName: model.drawing ? "hourglass" : "paintpalette") }
+                Text(model.drawing && !layout.compact ? "画图中" : "画图")
+            }
+        }
+        .buttonStyle(PadButtonStyle())
+        .accessibilityLabel(model.drawing ? "查看画图进度" : "画图")
+    }
+
+    private var toolsShortcut: some View {
+        Button { screen = .tools } label: {
+            HStack(spacing: 3) {
+                if layout.compact { Image(systemName: "square.grid.2x2") }
+                Text("工具")
+            }
+        }
+        .buttonStyle(PadButtonStyle())
+        .accessibilityLabel("工具")
+    }
+
+    private var remoteShortcut: some View {
+        Button {
+            if model.state == .speaking { model.stopSpeaking() }
+            openRemote()
+        } label: {
+            HStack(spacing: 3) {
+                if layout.compact { Image(systemName: "laptopcomputer") }
+                Text("遥控")
+            }
+        }
+        .buttonStyle(PadButtonStyle())
+        .accessibilityLabel("Mac 遥控")
     }
 
     private var tools: some View {
         ScrollView {
             VStack(spacing: 6) {
                 Button("返回首页") { screen = .home }
-                    .buttonStyle(PadButtonStyle(height: 34))
+                    .buttonStyle(PadButtonStyle())
                 dotShortcut
+                Button {
+                    model.stopSpeaking()
+                    screen = .cloud
+                } label: {
+                    Label("Codex 云端", systemImage: "cloud")
+                }
+                .buttonStyle(PadButtonStyle())
+                .accessibilityHint("查看配对手机的项目，核对后再提交任务")
+                Button {
+                    model.stopSpeaking()
+                    screen = .xem
+                } label: {
+                    Label("xem API", systemImage: "bubble.left.and.text.bubble.right")
+                }
+                .buttonStyle(PadButtonStyle())
+                .accessibilityHint("通过 iPhone 向第三方发送独立的文字提问")
                 Button { screen = .liveCheck } label: {
                     Label("通话自检", systemImage: "checkmark.shield")
                 }
@@ -360,8 +447,8 @@ struct AssistantView: View {
             LazyVStack(spacing: 8) {
                 HStack(spacing: 5) {
                     Button { screen = webOrigin } label: { Image(systemName: "chevron.left") }
-                        .buttonStyle(PadButtonStyle(height: 34))
-                        .frame(width: 36)
+                        .buttonStyle(PadButtonStyle())
+                        .frame(width: 40)
                         .accessibilityLabel("返回")
                     Label("联网查", systemImage: "globe")
                         .font(.headline).frame(maxWidth: .infinity)
@@ -416,7 +503,7 @@ struct AssistantView: View {
                         inputError = nil
                         screen = .input
                     }
-                    .buttonStyle(PadButtonStyle(height: 36))
+                    .buttonStyle(PadButtonStyle())
                     .disabled(model.state == .sending)
                 }
                 costNotice
@@ -434,7 +521,7 @@ struct AssistantView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(Style.secondary)
             Button("重连 iPhone") { model.reconnect() }
-                .buttonStyle(PadButtonStyle(height: 36))
+                .buttonStyle(PadButtonStyle())
         }
         .multilineTextAlignment(.center)
     }
@@ -515,8 +602,8 @@ struct AssistantView: View {
                 } label: {
                     Image(systemName: "chevron.left")
                 }
-                .buttonStyle(PadButtonStyle(height: 32))
-                .frame(width: 34)
+                .buttonStyle(PadButtonStyle())
+                .frame(width: 40)
                 .accessibilityLabel("返回首页")
                 connection.frame(maxWidth: .infinity)
             }
@@ -607,16 +694,23 @@ struct AssistantView: View {
                 Button(model.state == .speaking ? "停止" : "朗读") {
                     if model.state == .speaking { model.stopSpeaking() } else { model.replay() }
                 }
-                .buttonStyle(PadButtonStyle(height: 36))
+                .buttonStyle(PadButtonStyle())
                 .disabled(model.drawing)
                 .opacity(model.drawing ? 0.45 : 1)
-                Button(web ? "打字再查" : "打字追问") { begin(web ? .web : .ask) }
-                    .buttonStyle(PadButtonStyle(primary: true, height: 36))
+                Button { begin(web ? .web : .ask) } label: {
+                    if layout.compact {
+                        Text(web ? "再查" : "追问")
+                    } else {
+                        Text(web ? "打字再查" : "打字追问")
+                    }
+                }
+                .accessibilityLabel(web ? "打字再查" : "打字追问")
+                .buttonStyle(PadButtonStyle(primary: true))
             }
             Button { begin(web ? .web : .ask, voice: true) } label: {
                 Label(web ? "语音再查" : "语音追问", systemImage: "mic.fill")
             }
-            .buttonStyle(PadButtonStyle(height: 36))
+            .buttonStyle(PadButtonStyle())
             .disabled(model.drawing)
             if model.state == .speaking {
                 Label("合成语音", systemImage: "waveform").font(.footnote).foregroundStyle(Style.secondary)
@@ -762,8 +856,8 @@ private struct WatchArtPanel: View {
             VStack(spacing: 8) {
                 HStack(spacing: 4) {
                     Button(action: close) { Image(systemName: "chevron.left") }
-                        .buttonStyle(PadButtonStyle(height: 36))
-                        .frame(width: 38)
+                        .buttonStyle(PadButtonStyle())
+                        .frame(width: 40)
                         .accessibilityLabel("返回首页")
                     Label("画图", systemImage: "paintpalette.fill")
                         .font(.headline).frame(maxWidth: .infinity)
@@ -803,7 +897,7 @@ private struct WatchArtPanel: View {
         WatchPromptField(label: "描述画面", draft: $draft, error: $inputError)
         if prompt.isEmpty {
             Button("试试星空下的小龙") { draft = "银白长发的小龙坐在星空下，浅紫色翅膀，柔和的水彩插画。" }
-                .buttonStyle(PadButtonStyle(height: 36))
+                .buttonStyle(PadButtonStyle())
         } else {
             Text(verbatim: prompt).fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -912,7 +1006,7 @@ private struct WatchSoundPanel: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 8) {
-                Button("返回", action: close).buttonStyle(PadButtonStyle(height: 34))
+                Button("返回", action: close).buttonStyle(PadButtonStyle())
                 Toggle("自动朗读", isOn: $model.autoSpeak)
                     .font(.footnote)
                 Text("如已选择 OpenAI 音色，自动朗读会将回答发到 OpenAI 合成语音，按量计费。")
@@ -920,7 +1014,7 @@ private struct WatchSoundPanel: View {
                     .foregroundStyle(Style.secondary)
                 if liveConsent {
                     Button("下次通话前重新确认") { liveConsent = false }
-                        .buttonStyle(PadButtonStyle(height: 36))
+                        .buttonStyle(PadButtonStyle())
                 }
                 Divider()
                 HStack {
@@ -962,7 +1056,7 @@ private struct WatchSoundPanel: View {
                         sample.stop()
                         selection.wrappedValue = i - 1
                     }
-                    .buttonStyle(PadButtonStyle(primary: i - 1 == selection.wrappedValue, height: 36))
+                    .buttonStyle(PadButtonStyle(primary: i - 1 == selection.wrappedValue))
                     .accessibilityAddTraits(i - 1 == selection.wrappedValue ? .isSelected : [])
                 }
             }
@@ -1055,7 +1149,7 @@ private struct ExpressionGallery: View {
                 step(1)
             } label: {
                 VStack(spacing: 3) {
-                    Companion(mood: entries[selected].0, size: WKInterfaceDevice.current().screenBounds.height >= 220 ? 103 : 74)
+                    Companion(mood: entries[selected].0, size: WatchLayout.current.gallery)
                     Text(entries[selected].1).font(.headline)
                     Text("\(selected + 1) / \(entries.count)").font(.footnote).foregroundStyle(Style.secondary)
                 }
@@ -1070,12 +1164,12 @@ private struct ExpressionGallery: View {
             }
             HStack(spacing: 4) {
                 Button { step(-1) } label: { Image(systemName: "chevron.left") }
-                    .accessibilityLabel("上一个动作").frame(width: 38)
+                    .accessibilityLabel("上一个动作").frame(width: 40)
                 Button("返回", action: done)
                 Button { step(1) } label: { Image(systemName: "chevron.right") }
-                    .accessibilityLabel("下一个动作").frame(width: 38)
+                    .accessibilityLabel("下一个动作").frame(width: 40)
             }
-            .buttonStyle(PadButtonStyle(height: 36))
+            .buttonStyle(PadButtonStyle())
         }
     }
     private func step(_ offset: Int) {
@@ -1207,14 +1301,16 @@ private struct DotTaskView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 7) {
-                HStack {
+                HStack(spacing: 4) {
                     Button(action: close) { Image(systemName: "chevron.left") }
-                        .buttonStyle(PadButtonStyle(height: 36))
-                        .frame(width: 38)
+                        .buttonStyle(PadButtonStyle())
+                        .frame(width: 40)
                         .accessibilityLabel("返回")
                     Text("原生 Dot").font(.headline)
-                    Spacer()
-                    Companion(mood: draft.sending ? .focus : (draft.receipt == nil ? .wave : .agree), size: 36)
+                        .frame(maxWidth: .infinity)
+                    if !WatchLayout.current.short {
+                        Companion(mood: draft.sending ? .focus : (draft.receipt == nil ? .wave : .agree), size: 36)
+                    }
                 }
                 if let receipt = draft.receipt {
                     Label("手机已收草稿", systemImage: "checkmark.circle.fill")
@@ -1232,6 +1328,8 @@ private struct DotTaskView: View {
                     editor
                 }
                 Text("原生声音在 iPhone 的 ChatGPT 中。打开 Dot 对话，点电话图标。")
+                    .font(.footnote).foregroundStyle(Style.secondary)
+                Text("可从手机「云端与账号」打开 ChatGPT。登录状态由官方应用或浏览器保存。")
                     .font(.footnote).foregroundStyle(Style.secondary)
             }
             .multilineTextAlignment(.center)
@@ -1275,7 +1373,7 @@ private struct DotTaskView: View {
         }
         if !draft.text.isEmpty {
             Button("清除手表草稿") { clearDraft = true }
-                .buttonStyle(PadButtonStyle(height: 36))
+                .buttonStyle(PadButtonStyle())
                 .confirmationDialog("清除手表上的草稿？", isPresented: $clearDraft, titleVisibility: .visible) {
                     Button("清除", role: .destructive) {
                         session.state.clear()
@@ -1300,8 +1398,8 @@ private struct LiveCheckPanel: View {
             VStack(spacing: 8) {
                 HStack {
                     Button(action: close) { Image(systemName: "chevron.left") }
-                        .buttonStyle(PadButtonStyle(height: 36))
-                        .frame(width: 38)
+                        .buttonStyle(PadButtonStyle())
+                        .frame(width: 40)
                         .accessibilityLabel("返回工具")
                     Text("通话自检").font(.headline).frame(maxWidth: .infinity)
                 }

@@ -6,6 +6,16 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		20700790AF879E1D3DD1826A /* XEMView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F771F1D69FE84252CE6F5FC /* XEMView.swift */; };
+		C3B1581B22E3B52D201FA923 /* XEMClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C8529662B2784E6B5F28BA2 /* XEMClient.swift */; };
+		F9E4AA174623629E50EF1A21 /* XEMPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB886E5467058FE1FEE5562F /* XEMPanel.swift */; };
+		8C46F9016898C3AF26716A61 /* ActivitySummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F0A6281B4A709059DD15B20 /* ActivitySummary.swift */; };
+		450BC646C738FF0EFD8085EB /* ActivityReportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EF2BD509C87CDD7F85C391E /* ActivityReportView.swift */; };
+		8F7E7DFED4CDE7194962C68F /* WorkoutRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003EB597F10612B323BAB8EC /* WorkoutRules.swift */; };
+		FEEB297B8FF89649EA2247D3 /* WorkoutLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C36393D304A1D09540A493C /* WorkoutLog.swift */; };
+		FA07EE273CB95E24F25ABD8F /* CloudView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF94528AB83A9D070670A1B4 /* CloudView.swift */; };
+		079ED7087CB48CA067AE8221 /* CodexRelay.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3D83563DE4CC7830923A1C6 /* CodexRelay.swift */; };
+		E5AB181ACFA4C30EF5D5ABA6 /* CloudPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EEFF127EDD1C675C0039352 /* CloudPanel.swift */; };
 		0D8B1BDE7DF5CCB759C9174A /* Companion.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = 4A9C62AF4A14126B5A6CC5B3 /* Companion.swift */;
@@ -165,6 +175,16 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		3F771F1D69FE84252CE6F5FC /* XEMView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XEMView.swift; sourceTree = "<group>"; };
+		8C8529662B2784E6B5F28BA2 /* XEMClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XEMClient.swift; sourceTree = "<group>"; };
+		BB886E5467058FE1FEE5562F /* XEMPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XEMPanel.swift; sourceTree = "<group>"; };
+		3F0A6281B4A709059DD15B20 /* ActivitySummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivitySummary.swift; sourceTree = "<group>"; };
+		2EF2BD509C87CDD7F85C391E /* ActivityReportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityReportView.swift; sourceTree = "<group>"; };
+		003EB597F10612B323BAB8EC /* WorkoutRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutRules.swift; sourceTree = "<group>"; };
+		6C36393D304A1D09540A493C /* WorkoutLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutLog.swift; sourceTree = "<group>"; };
+		BF94528AB83A9D070670A1B4 /* CloudView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudView.swift; sourceTree = "<group>"; };
+		D3D83563DE4CC7830923A1C6 /* CodexRelay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexRelay.swift; sourceTree = "<group>"; };
+		0EEFF127EDD1C675C0039352 /* CloudPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudPanel.swift; sourceTree = "<group>"; };
 		5CA87940C38504E757FD9EDC /* Protocol.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -361,6 +381,8 @@
 				35B7AAA9C528CFBF27E8E785 /* LiveCall.swift */,
 				9A85FE63AE43D66A1D7C235F /* LiveAudio.swift */,
 				B588C17AFC7E7C417805C3F2 /* HealthReport.swift */,
+				3F0A6281B4A709059DD15B20 /* ActivitySummary.swift */,
+				003EB597F10612B323BAB8EC /* WorkoutRules.swift */,
 				3771CC7E1A3ADFDA2C640526 /* AppName.plist */,
 				5CA87940C38504E757FD9EDC /* Protocol.swift */,
 				E1FE4CF5E003D6B2CE2172FE /* Pairing.swift */,
@@ -376,6 +398,8 @@
 				70BADEEB654DDCBA60020CF2 /* WatchApp.swift */,
 				4E46542FA2C75251E7CCD4B0 /* WatchLink.swift */,
 				CB29FCB06992D5D573C2493E /* AssistantView.swift */,
+				3F771F1D69FE84252CE6F5FC /* XEMView.swift */,
+				BF94528AB83A9D070670A1B4 /* CloudView.swift */,
 				BC2F8BB2CDD5F977CB66DC8D /* PhoneLink.swift */,
 				EC4B38489D1B5C44FD6D2C76 /* Speaker.swift */,
 				DE1374B1666E7106A5AAC38B /* Assets.xcassets */,
@@ -389,6 +413,8 @@
 				95A45A3DBB59B264A8E8D1ED /* ProjectPanel.swift */,
 				4C1BF32B9FC57531DCD0EE5F /* ProjectContext.swift */,
 				C8CFA0816111AC4A8FA6AE80 /* NativeDotPanel.swift */,
+				D3D83563DE4CC7830923A1C6 /* CodexRelay.swift */,
+				0EEFF127EDD1C675C0039352 /* CloudPanel.swift */,
 				9366E4801E4F4B33026B0A3A /* LiveSocket.swift */,
 				A5A0FBBC9413B51078BB3D44 /* LiveRelay.swift */,
 				F829B7FCCE1B45C17C52CF45 /* DotMail.swift */,
@@ -400,6 +426,10 @@
 				0868178E81AA2279E413D456 /* ImageStudio.swift */,
 				5882C6808BFA310C71D6E501 /* ImageService.swift */,
 				356C2B44DE94B1D9F2273390 /* HealthPanel.swift */,
+				8C8529662B2784E6B5F28BA2 /* XEMClient.swift */,
+				BB886E5467058FE1FEE5562F /* XEMPanel.swift */,
+				2EF2BD509C87CDD7F85C391E /* ActivityReportView.swift */,
+				6C36393D304A1D09540A493C /* WorkoutLog.swift */,
 				71A7A4D5F672FA089FC51F04 /* Health.entitlements */,
 				C7CF31984B1A24E273FD4EAA /* PhoneApp.swift */,
 				BA0BC66B7783BC4B00380DF0 /* PhoneBridge.swift */,
@@ -579,6 +609,8 @@
 				64DA635DFA308B5353A1886D /* LiveRelay.swift in Sources */,
 				AA705CCA09608F32EA859CC2 /* LiveSocket.swift in Sources */,
 				908E097D8F0363A1262E7CE2 /* NativeDotPanel.swift in Sources */,
+				079ED7087CB48CA067AE8221 /* CodexRelay.swift in Sources */,
+				E5AB181ACFA4C30EF5D5ABA6 /* CloudPanel.swift in Sources */,
 				2E2347364FCB8315FF44F1EC /* DotMail.swift in Sources */,
 				5BF7457378CC7D583C965534 /* ProjectPanel.swift in Sources */,
 				39E94903EA31E3FF35C552ED /* ProjectContext.swift in Sources */,
@@ -589,7 +621,13 @@
 				6D499501AB3FF89FA2CBC71E /* LiveCall.swift in Sources */,
 				F9AA857CBB9B973A2A62E432 /* LiveProtocol.swift in Sources */,
 				B8C89E70B0717C48BBD61352 /* HealthPanel.swift in Sources */,
+				C3B1581B22E3B52D201FA923 /* XEMClient.swift in Sources */,
+				F9E4AA174623629E50EF1A21 /* XEMPanel.swift in Sources */,
+				450BC646C738FF0EFD8085EB /* ActivityReportView.swift in Sources */,
+				FEEB297B8FF89649EA2247D3 /* WorkoutLog.swift in Sources */,
 				F77D19C14A7F983E7B720F49 /* HealthReport.swift in Sources */,
+				8C46F9016898C3AF26716A61 /* ActivitySummary.swift in Sources */,
+				8F7E7DFED4CDE7194962C68F /* WorkoutRules.swift in Sources */,
 				AF38919DBE1AAF5BFBC723EA /* WatchThumbnail.swift in Sources */,
 				9F29044FD506FAC30F031520 /* ImageStudio.swift in Sources */,
 				0972EE18409E32529F893F38 /* VoiceInput.swift in Sources */,
@@ -621,6 +659,8 @@
 				E591AC875CEA8090545E8A87 /* WatchApp.swift in Sources */,
 				893FFBB4BC58BD90F476CDEF /* WatchLink.swift in Sources */,
 				01492895E587EE0C61750C6C /* AssistantView.swift in Sources */,
+				20700790AF879E1D3DD1826A /* XEMView.swift in Sources */,
+				FA07EE273CB95E24F25ABD8F /* CloudView.swift in Sources */,
 				7F330CB367CDCDDC6553FB8C /* PhoneLink.swift in Sources */,
 				10892F29B7385E06572E7A5C /* Speaker.swift in Sources */,
 			);
@@ -660,7 +700,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "TizzyQ Dot";
 				INFOPLIST_KEY_CFBundleName = "TizzyQ Dot";
@@ -676,7 +716,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).WristPad";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -692,7 +732,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "TizzyQ Dot";
 				INFOPLIST_KEY_CFBundleName = "TizzyQ Dot";
@@ -708,7 +748,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).WristPad";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -725,7 +765,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "TizzyQ Dot";
 				INFOPLIST_KEY_CFBundleName = "TizzyQ Dot";
@@ -733,13 +773,14 @@
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "通过蓝牙查找附近的 Mac，配对后发送鼠标和翻页操作。";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "主动接通实时通话时，手表会将未静音的语音经配对 iPhone 发送至 OpenAI，挂断即停止。";
+				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(BUNDLE_PREFIX).WristPad";
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).WristPad.watchkitapp";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -754,7 +795,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "TizzyQ Dot";
 				INFOPLIST_KEY_CFBundleName = "TizzyQ Dot";
@@ -762,13 +803,14 @@
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "通过蓝牙查找附近的 Mac，配对后发送鼠标和翻页操作。";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "主动接通实时通话时，手表会将未静音的语音经配对 iPhone 发送至 OpenAI，挂断即停止。";
+				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(BUNDLE_PREFIX).WristPad";
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).WristPad.watchkitapp";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -784,7 +826,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -798,7 +840,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).WristPad.mac";
 				PRODUCT_NAME = "TizzyQ Dot";
 				SDKROOT = macosx;
@@ -810,7 +852,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -824,7 +866,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).WristPad.mac";
 				PRODUCT_NAME = "TizzyQ Dot";
 				SDKROOT = macosx;

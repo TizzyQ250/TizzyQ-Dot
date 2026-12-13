@@ -3,6 +3,24 @@ import Combine
 import UIKit
 import WatchConnectivity
 
+/// WCSession reuses its singleton for every paired Watch. Retire callbacks at
+/// delegate entry, before a packet waiting on the main actor can start a job.
+private final class WatchEpoch: @unchecked Sendable {
+    private let lock = NSLock()
+    private var token = UUID()
+    var current: UUID {
+        lock.lock()
+        defer { lock.unlock() }
+        return token
+    }
+    func advance() -> UUID {
+        lock.lock()
+        defer { lock.unlock() }
+        token = UUID()
+        return token
+    }
+}
+
 @MainActor
 final class PhoneBridge: NSObject, ObservableObject {
     @Published private(set) var model = PromptRules.standardModel
@@ -15,8 +33,24 @@ final class PhoneBridge: NSObject, ObservableObject {
     @Published private(set) var speed = 1.0
     @Published private(set) var realtime = false
     @Published private(set) var memory = 16
-    @Published private(set) var watchStatus = "正在检查 Apple Watch…"
-    @Published private(set) var watchReady = false
+    enum WatchState {
+        case checking, switching, unsupported, failed, unpaired, missing, installed, online
+    }
+    @Published private(set) var watchState: WatchState = .checking
+    @Published private(set) var watchCheckedAt: Date?
+    var watchReady: Bool { watchState == .installed || watchState == .online }
+    var watchStatus: String {
+        switch watchState {
+        case .checking: return "正在检查 Apple Watch…"
+        case .switching: return "正在切换手表…"
+        case .unsupported: return "这台设备不支持配对手表"
+        case .failed: return "配对服务启动失败，请重试"
+        case .unpaired: return "尚未检测到配对手表"
+        case .missing: return "在当前手表上未检测到此 App"
+        case .installed: return "手表端已安装，请抬腕打开"
+        case .online: return "手表端已安装并连接"
+        }
+    }
     @Published private(set) var projectText = ""
     @Published private(set) var watchCalling = false
     @Published private(set) var dotDraft = ""
@@ -57,7 +91,12 @@ final class PhoneBridge: NSObject, ObservableObject {
 
     private let defaults = UserDefaults.standard
     private let session: WCSession? = WCSession.isSupported() ? WCSession.default : nil
+    private nonisolated let watchEpoch = WatchEpoch()
+    private var activeWatch: UUID?
     private var profile = ""
+    // Settings and transport revisions are independent. Changing Watch never
+    // invalidates an in-flight local iPhone chat or the other Watch's own history.
+    private var watchProfile: String { profile + "." + (activeWatch?.uuidString ?? "") }
     private var jobs: [UUID: Job] = [:]
 
     // Keeping a short-lived result lets the watch poll after a temporary
@@ -74,6 +113,16 @@ final class PhoneBridge: NSObject, ObservableObject {
     }
 
     #if os(iOS)
+    let codex = CodexRelay()
+    let xem = XEMService()
+
+    // Only a local equality/containment check crosses providers. Never expose
+    // the OpenAI credential to a third-party client or request builder.
+    static func containsOpenAIKey(_ value: String) throws -> Bool {
+        guard let key = try PhoneVault.load(), !key.isEmpty else { return false }
+        return value.contains(key)
+    }
+
     private var backgroundObserver: AnyCancellable?
     #endif
 
@@ -104,13 +153,22 @@ final class PhoneBridge: NSObject, ObservableObject {
 
     func start() {
         hasKey = (try? PhoneVault.load()) != nil
-        guard let session else { watchStatus = "这台设备不支持配对手表。"; return }
+        #if os(iOS)
+        codex.restoreIfNeeded()
+        xem.restoreIfNeeded()
+        #endif
+        guard let session else { watchState = .unsupported; return }
         session.delegate = self
         if session.activationState == .notActivated { session.activate() }
         refresh()
     }
 
-    private func openAIKey(_ key: String) throws -> String {
+    private func openAIKey(_ key: String, newlyEntered: Bool = false) throws -> String {
+        #if os(iOS)
+        if newlyEntered, try XEMService.containsKey(key) {
+            throw AssistantIssue("请分别使用 OpenAI 与 xem 的专用密钥。")
+        }
+        #endif
         guard !key.lowercased().hasPrefix("sk-ant-"), (16...1024).contains(key.utf8.count),
               key.utf8.allSatisfy({ (33...126).contains($0) }) else {
             throw AssistantIssue("请使用 OpenAI 的个人 API 密钥，不要填入其他服务的密钥。")
@@ -120,7 +178,7 @@ final class PhoneBridge: NSObject, ObservableObject {
 
     func listModels(newKey: String) async throws -> [String] {
         let draft = newKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        let key = try openAIKey(draft.isEmpty ? (try PhoneVault.load() ?? "") : draft)
+        let key = try openAIKey(draft.isEmpty ? (try PhoneVault.load() ?? "") : draft, newlyEntered: !draft.isEmpty)
         return try await PhoneCloud(key: key, model: model).listModels()
     }
 
@@ -136,7 +194,7 @@ final class PhoneBridge: NSObject, ObservableObject {
         else { throw AssistantIssue("请选择引擎支持的音色，或填写已获授权的 voice_ 音色 ID。") }
         let name = try PromptRules.model(model)
         guard ModelCatalog.isChatModel(name) else { throw AssistantIssue("请选择有效的 GPT 对话模型。") }
-        if !key.isEmpty { try PhoneVault.save(openAIKey(key)) }
+        if !key.isEmpty { try PhoneVault.save(openAIKey(key, newlyEntered: true)) }
         guard let value = try PhoneVault.load() else { throw AssistantIssue("请填写 OpenAI API 密钥。") }
         _ = try openAIKey(value)
         let reset = self.model != name || self.memory != memory || !key.isEmpty
@@ -192,22 +250,45 @@ final class PhoneBridge: NSObject, ObservableObject {
         return hasKey ? "iPhone · OpenAI · \(model)" + (projectText.isEmpty ? "" : " · 项目已启用") : "请先在 iPhone 配置 API 密钥。"
     }
 
+    private func retireWatch() {
+        #if os(iOS)
+        codex.retireWatch()
+        xem.retireWatch()
+        #endif
+        activeWatch = nil
+        watchCheckedAt = nil
+        watchState = .switching
+        endWatchCall()
+        for id in Array(jobs.keys) { discard(id) }
+        // Staged drafts and completed originals live only on the phone. They
+        // are never included in the new Watch's status or application context.
+    }
+
     private func refresh() {
         guard let session else { return }
         guard session.activationState == .activated else {
-            watchReady = false
-            watchStatus = "正在连接 Apple Watch…"
+            if activeWatch != nil { retireWatch() }
+            if session.activationState == .inactive { watchState = .switching }
+            else if watchState != .switching { watchState = .checking }
             return
         }
-        watchReady = session.isPaired && session.isWatchAppInstalled
-        if !session.isPaired { watchStatus = "请在 iPhone 的 Watch 应用配对手表。" }
-        else if !session.isWatchAppInstalled { watchStatus = "在 iPhone 的 Watch 应用中安装 TizzyQ Dot。" }
-        else {
-            watchStatus = session.isReachable ? "手表在前台，已连接" : "手表端已安装，请抬腕打开"
-            let metadata = ["profile": profile, "voice": pairedVoice, "label": support]
-            if (session.applicationContext as? [String: String]) != metadata {
-                try? session.updateApplicationContext(metadata)
+        guard session.isPaired && session.isWatchAppInstalled else {
+            if activeWatch != nil {
+                _ = watchEpoch.advance()
+                retireWatch()
             }
+            watchState = session.isPaired ? .missing : .unpaired
+            watchCheckedAt = Date()
+            return
+        }
+        let epoch = watchEpoch.current
+        if let activeWatch, activeWatch != epoch { retireWatch() }
+        activeWatch = epoch
+        watchState = session.isReachable ? .online : .installed
+        watchCheckedAt = Date()
+        let metadata = ["profile": watchProfile, "voice": pairedVoice, "label": support]
+        if (session.applicationContext as? [String: String]) != metadata {
+            try? session.updateApplicationContext(metadata)
         }
     }
 
@@ -299,7 +380,7 @@ final class PhoneBridge: NSObject, ObservableObject {
         }
         if request.operation == .status { return BridgeReply(id, .ready, note: support) }
         if request.operation == .cancel { discard(id); return BridgeReply(id, .gone) }
-        guard request.profile == profile else { return BridgeReply(id, .failed, note: "模型设置已更新，请重新提问。") }
+        guard request.profile == watchProfile else { return BridgeReply(id, .failed, note: "手表已切换或设置已更新，请重新提问。") }
         if let job = jobs[id] {
             if let data = job.clip { return .binary(id, data, offset: request.offset, image: job.isImage) }
             return job.response
@@ -382,7 +463,7 @@ final class PhoneBridge: NSObject, ObservableObject {
             reply.memory = memory
             reply.realtime = realtime
             reply.imageEnabled = hasKey
-            reply.profile = profile
+            reply.profile = watchProfile
             return try PairedWire.encode(reply)
         } catch {
             return (try? PairedWire.encode(BridgeReply(id, .failed, note: "配对消息异常。"))) ?? Data()
@@ -392,20 +473,30 @@ final class PhoneBridge: NSObject, ObservableObject {
 
 extension PhoneBridge: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+        let epoch = watchEpoch.current
         Task { @MainActor in
-            if error != nil { self.watchReady = false; self.watchStatus = "配对服务启动失败，请重开应用。" }
-            else { self.refresh() }
+            guard epoch == self.watchEpoch.current else { return }
+            if error != nil {
+                self.retireWatch()
+                self.watchState = .failed
+            } else { self.refresh() }
         }
     }
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {
-        Task { @MainActor in self.refresh() }
+        let epoch = watchEpoch.advance()
+        Task { @MainActor in
+            guard epoch == self.watchEpoch.current else { return }
+            self.retireWatch()
+        }
     }
     nonisolated func sessionDidDeactivate(_ session: WCSession) {
+        let epoch = watchEpoch.advance()
         Task { @MainActor in
-            self.endWatchCall()
-            self.clearDotDraft()
-            for id in Array(self.jobs.keys) { self.discard(id) }
-            session.activate()
+            guard epoch == self.watchEpoch.current else { return }
+            // A foreground refresh may already have activated the replacement.
+            if self.activeWatch != epoch { self.retireWatch() }
+            if session.activationState == .activated { self.refresh() }
+            else { session.activate() }
         }
     }
     nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
@@ -416,6 +507,37 @@ extension PhoneBridge: WCSessionDelegate {
     }
     nonisolated func session(_ session: WCSession, didReceiveMessageData messageData: Data,
                              replyHandler: @escaping (Data) -> Void) {
-        Task { @MainActor in replyHandler(self.respond(to: messageData)) }
+        let epoch = watchEpoch.current
+        guard session.activationState == .activated else { replyHandler(Data()); return }
+        Task { @MainActor in
+            guard epoch == self.watchEpoch.current,
+                  session.activationState == .activated,
+                  session.isPaired, session.isWatchAppInstalled else {
+                replyHandler(Data())
+                return
+            }
+            // On a background launch, a request can arrive before the UI or
+            // before the activation callback has run on the main actor.
+            if self.activeWatch != epoch { self.refresh() }
+            guard self.activeWatch == epoch else { replyHandler(Data()); return }
+            #if os(iOS)
+            if messageData.first == 0x7b {
+                let active = {
+                    self.watchEpoch.current == epoch && self.activeWatch == epoch &&
+                        session.activationState == .activated && session.isPaired && session.isWatchAppInstalled
+                }
+                let response: Data
+                if XEMService.accepts(messageData) {
+                    response = await self.xem.watch(messageData, epoch: epoch, active: active)
+                } else {
+                    response = await self.codex.watch(messageData, epoch: epoch, active: active)
+                }
+                replyHandler(active() ? response : Data())
+                return
+            }
+            #endif
+            let reply = self.respond(to: messageData)
+            replyHandler(epoch == self.watchEpoch.current ? reply : Data())
+        }
     }
 }

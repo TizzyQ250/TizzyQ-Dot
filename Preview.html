@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<title>TizzyQ Dot 3.3 · 手表体验</title>
+<title>TizzyQ Dot 3.4 · 双表体验</title>
 <style>
 *{box-sizing:border-box}
 :root{--mint:#63f2c2;--lilac:#c7b5ff;--slate:#241f33;color-scheme:dark}
@@ -776,6 +776,181 @@ input[type=range]{width:60%;accent-color:#88f4de;cursor:pointer}
 }
 @media(max-width:354px){#dotEntry:not([hidden])+#phone span{display:none}#dotEntry:not([hidden])+#phone{gap:2px;padding-inline:7px}.excerpt .line button{font-size:11px}}
 
+/* Series 6 and Ultra 3 use a common layout with adaptive shortcuts. */
+.previewTools,#sizePick,#openHelp{display:flex;align-items:center;white-space:nowrap}
+.previewTools{margin-inline:auto;gap:18px;font-size:13px}
+#sizePick{padding:4px;background:#0e0f275e;box-shadow:var(--glass);border-radius:26px}
+#sizePick button{color:#e7e2fa;border-radius:24px;padding:0 15px;height:34px;letter-spacing:.01em;font-weight:540}
+#sizePick button[aria-pressed=true]{color:#191535;background:linear-gradient(132deg,#fff,#dad0ff);box-shadow:0 1px 6px #0c062a44}
+#sizePick button[aria-pressed=false]:hover{background:#ffffff12}
+#openHelp{height:40px;gap:5px;color:#defff9}
+#openHelp svg{color:var(--mint)}
+header .backhome,header .reset{margin-left:0}
+header .backhome:not([hidden])+.reset{margin-left:0}
+#wearHelp{margin:auto;width:min(500px,92vw);max-height:88svh;overflow:auto;padding:clamp(18px,4vw,30px);color:white;background:linear-gradient(150deg,#3d3267,#191835 72%);border:1px solid #ffffff36;border-radius:26px;box-shadow:0 22px 80px #090722a3;font-size:14px;line-height:1.65;overscroll-behavior:contain}
+#wearHelp::backdrop{background:#080818a6;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#wearHelp .helpTop{display:flex;align-items:center;justify-content:space-between;color:var(--mint);font-weight:550}
+#closeHelp{font:400 23px/1 system-ui;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ffffff18;color:white}
+#wearHelp h2{margin:9px 0 6px;font-size:clamp(19px,4.8vw,24px)}
+#wearHelp p{margin:0;color:#d7d1ef}
+#wearHelp ol{list-style:none;padding:0;margin:20px 0;counter-reset:step}
+#wearHelp li{position:relative;counter-increment:step;padding-left:36px;color:#e7e4f6;margin-top:14px}
+#wearHelp li:before{content:counter(step);position:absolute;left:0;top:0;display:grid;place-items:center;border-radius:50%;width:25px;height:25px;color:#c8ffee;background:#76f2d421;font-weight:600}
+#wearHelp b{display:block;font-size:15px;color:white;margin-bottom:4px}
+#wearHelp .cmdLine{display:flex;align-items:center;gap:6px;margin-top:8px;padding:6px 6px 6px 10px;background:#0c092969;border-radius:10px}
+#wearHelp code{flex:1;font-size:clamp(11px,3.05vw,13px);color:var(--mint);user-select:all;-webkit-user-select:all}
+#wearHelp code span{white-space:nowrap}
+#wearHelp [data-copy-id]{padding:4px;font-size:12px;background:#fff1;box-shadow:var(--glass);border-radius:8px;min-width:52px;height:34px}
+#wearHelp .demoNote{border-top:1px solid #ffffff2b;padding-top:15px;font-size:12px}
+body:has(#wearHelp[open]){overflow:hidden}
+.watchScale{container-type:inline-size;position:relative;width:100%;margin-inline:auto;display:flow-root}
+.watch-housing{height:102.965cqw}
+@media(min-width:731px){.watch-housing{margin:16.8cqw auto}.band{inset:-16.8cqw 8.7cqw}}
+.watch[data-size=s640] .watchScale{width:clamp(214px,79.025%,100%)}
+.watch[data-size=s644] .watchScale{width:clamp(226px,89.756%,100%)}
+.watch[data-size^=s6] .watch-housing{height:102.34cqw}
+.watch[data-size^=s6] .case{background:linear-gradient(145deg,#1f2b47,#6983a1 16%,#23304d 38%,#61799a 70%,#111d37);box-shadow:inset 0 0 0 .28cqw #bec9e278,inset .16cqw .2cqw 1.2cqw .6cqw #161e39,0 1.9cqw 3cqw #0302088a;border-radius:22cqw}
+.watch[data-size^=s6] .case:before{box-shadow:0 .1cqw 1.2cqw #000,0 .1cqw .2cqw #8c9bb8;inset:1.85cqw;border-radius:20.4cqw}
+.watch[data-size^=s6] .case:after{inset:1.95cqw;border-radius:20cqw;box-shadow:inset 1cqw .9cqw 1cqw #a6cdf424,inset -.6cqw -.6cqw .7cqw #a6cdf41a}
+.watch[data-size^=s6] .band{filter:hue-rotate(-38deg) brightness(1.2)}
+.watch[data-size^=s6] .orange{display:none}
+.watch[data-size^=s6] .guard{top:60cqw;right:-.9cqw;width:1.6cqw;height:23cqw;background:linear-gradient(#7287a1,#142137);border-radius:1cqw;box-shadow:0 0 1cqw #0007}
+.watch[data-size^=s6] #crown{right:-4.1cqw;height:17cqw;width:5cqw;background:linear-gradient(90deg,#0b132696,#ffffff17 57%,#0d173593),repeating-linear-gradient(#7898b4 0 .32cqw,#172648 .4cqw .67cqw)}
+.watch[data-size^=s6] #watchUI:has(.watchStatusLine){gap:1.3cqw;inset:9cqw 4cqw 6.9cqw}
+.watch[data-size^=s6] #watchUI .watchStatusLine button{font-size:3.9cqw}
+.watch[data-size^=s6] #watchUI .hero-pet{height:21.6cqw;gap:0}
+.watch[data-size^=s6] #watchUI .hero-pet .pet{height:21.6cqw}
+.watch[data-size^=s6] #watchUI .hero-pet .watch-note{display:none}
+.watch[data-size^=s6] #watchUI .hero-pet:has(.helloText){flex-direction:row;gap:3cqw}
+.watch[data-size^=s6] #watchUI .hero-pet .watch-note.helloText{display:block;max-width:32cqw;font-size:4.5cqw;line-height:1.3}
+.watch[data-size^=s6] #watchUI .hero-pet:has(.helloText):after{display:none}
+.watch[data-size^=s6] #watchUI .hero-pet:after{top:3cqw;right:18cqw;text-shadow:-30cqw 8cqw 0 #85ffe1,-2cqw 11cqw 0 #fff9}
+.watch[data-size^=s6] #watchUI:has(.watchStatusLine) .watch-talk{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4cqw}
+.watch[data-size^=s6] #watchUI:has(.watchStatusLine) .watch-talk .btn{height:14.5cqw;font-size:4.65cqw}
+.watch[data-size^=s6] #watchUI:has(.watchStatusLine) .watch-talk .net svg{height:6.5cqw;width:6.5cqw}
+.watch[data-size^=s6] #watchUI:has(.watchStatusLine) .watch-talk .begin svg{width:5cqw;margin-right:1cqw}
+.watch[data-size^=s6] #watchUI .homeActions{display:grid;grid-template-columns:repeat(2,1fr);gap:1.35cqw}
+.watch[data-size^=s6] #watchUI .homeActions .btn{height:12.7cqw;font-size:4.8cqw;display:flex;align-items:center;justify-content:center}
+.watch[data-size^=s6] #watchUI .homeActions .net:after{content:"联网"}
+.watch[data-size^=s6] #watchUI .homeActions .net svg{width:5cqw;margin-right:1.2cqw}
+.liveWrist .liveText{max-height:2.7em;overflow-y:auto;overflow-wrap:anywhere;overscroll-behavior:contain;scrollbar-width:thin}
+.liveWrist .wristKeys{flex:none}
+@media(max-width:960px){
+  .previewTools{gap:11px;font-size:12px}
+  #sizePick button{padding:0 11px}
+  header{gap:8px}
+  header .logo{font-size:19px;gap:5px}
+  header .reset{font-size:12px;padding-inline:12px}
+}
+@media(max-width:835px){
+  header{flex-wrap:wrap;row-gap:10px}
+  .previewTools{width:100%;order:4;justify-content:center}
+  header .reset,header .backhome{margin-left:auto}
+  #sizePick button{padding:0 14px}
+}
+@media(max-width:730px){
+  .previewTools{gap:10px}
+  #wearHelp .cmdLine{flex-wrap:wrap}
+  .story .watch{width:clamp(233px,min(64vw,29svh),280px)}
+  .story .watch-housing{margin:5cqw auto}
+  .story .band{inset:-5cqw 8.7cqw}
+  #sizePick button{padding:0 clamp(6px,2.8vw,12px)}
+  main{padding-block:5px}
+}
+@media(max-width:390px){
+  .previewTools{gap:8px}
+  header .logo{font-size:16px}
+  #sizePick button{padding:0 8px}
+}
+@media(max-width:355px){
+  #openHelp svg{display:none}
+  #sizePick button{padding:0 6px}
+  .previewTools{font-size:11.5px}
+  #wearHelp code{font-size:11px}
+}
+/* The account and Codex demo operates entirely in memory. */
+.cloudTag{font-size:12px;color:var(--mint);padding:5px 10px;border:1px solid #95f5de59;border-radius:18px;display:flex;align-items:center;gap:5px;margin-bottom:7px}
+.cloudTag svg{width:15px;height:15px}
+#other .cloudTabs button{white-space:nowrap;padding-inline:5px;gap:5px;font-size:13px}
+#other .cloudHint{margin-top:12px;font-size:13px;color:#d8d4eb}
+#other .cloudState{display:flex;align-items:center;gap:12px;padding:13px 16px;margin:10px 0;overflow-wrap:anywhere}
+.cloudState>svg{color:#d6c5ff;width:28px;height:28px;flex:none}
+.cloudState b,.cloudState small{display:block}
+.cloudState small{font-size:12px;margin-top:4px;color:#cbc6e4}
+.cloudState.verified b,.cloudState.verified>svg{color:var(--mint)}
+.cloudState.verified{background:#62efd514!important}
+#other .cloudState .small-btn{margin:0 0 0 auto;padding-inline:11px}
+#other .cloudState button:disabled{opacity:.5}
+#other .cloudState .muted{color:#fbd6a8}
+#other .cloudSteps{display:flex;align-items:center;gap:7px;margin:16px 0 8px;padding:0;list-style:none;font-size:13px;color:#e5ddff9e}
+.cloudSteps li{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.cloudSteps li:before{content:"";display:block;width:8px;height:8px;border:1.5px solid;border-radius:50%}
+.cloudSteps li+li{flex:1}
+.cloudSteps li+li:before{border:0;border-radius:4px;background:currentColor;height:2px;flex:1}
+.cloudSteps li.on{color:var(--mint)}
+.cloudSteps li[aria-current=step]{font-weight:650}
+.cloudSteps li[aria-current=step]:before{box-shadow:0 0 10px #65f1cf7a}
+#watchUI .cloudMini{font-size:4.5cqw;color:var(--mint);line-height:1.3}
+#watchUI .cloudDraft{font-size:4.45cqw;line-height:1.45;white-space:pre-wrap;min-height:6.5cqw;max-height:25cqw}
+#watchUI .cloudAccept{font-size:4.7cqw;height:13.5cqw}
+#watchUI .cloudLink{color:var(--mint)}
+#cloudEditor{display:block;width:100%;min-height:3.85em;max-height:10em;background:none;border:0;outline:0;color:#fff;font-family:inherit;font-size:16px;line-height:1.5;resize:vertical;margin:0;padding:0}
+#cloudEditor::placeholder{color:#e5dcffc4}
+#other .codexSummary{white-space:pre-wrap;overflow-wrap:anywhere;max-height:9.4em;overflow:auto}
+@media(max-width:385px){
+ #other .cloudTabs button{font-size:12px;gap:4px}
+ #other .cloudTabs svg{display:none}
+ #other .cloudState{padding:12px;gap:8px;font-size:14px}
+ .cloudState>svg{width:20px;height:20px}
+ #other .cloudState .small-btn{padding:6px 9px}
+ .cloudTag{padding-inline:8px;font-size:11px}
+}
+#other .workoutCard{padding:10px 16px;margin-top:13px}
+.workoutCard .sessionRow{display:flex;gap:12px;align-items:center;font-size:14px;padding:10px 0}
+.workoutCard .sessionRow+.sessionRow{border-top:1px solid #ffffff1a}
+.workoutCard .sessionRow small{display:block;font-size:12px;margin-top:4px;color:#d3cdeb}
+.workoutCard .sessionRow>span{font-size:12px;color:var(--mint);margin-left:auto;flex:none}
+.workoutCard .sessionRow>svg{height:24px;width:24px;flex:none;color:#feb1d1}
+.sampleSessions{max-height:220px;overflow-y:auto;scrollbar-width:thin}
+#other .workoutCard .small-btn{margin:0}
+.workoutSub{font-size:18px;margin:9px 0}
+#other .workoutInputs{gap:9px;margin-bottom:10px}
+.workoutInputs label{font-size:14px}
+#other .workoutInputs select,.durationControl{font-size:16px;width:57%;max-width:235px}
+.durationControl{display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:14px}
+.durationControl input{width:100%;min-width:0;border:1px solid #fff3;border-radius:14px;font:inherit;font-size:16px;padding:9px 12px;color:white;background:#272844a8}
+#other #durationNote{font-size:12px;color:#d7cee9}
+#other #durationNote.warn{color:#ffb1b6}
+.trendChart{display:flex;gap:clamp(1px,.5vw,4px);align-items:flex-end;height:100px;margin:12px 0 7px;border-bottom:1px solid #ffffff25;background:repeating-linear-gradient(0deg,transparent 0 32px,#ffffff17 32px 33px)}
+.trendChart button{height:100%;flex:1;display:flex;align-items:flex-end;justify-content:center}
+.trendChart i{display:block;min-height:3px;height:var(--h);width:min(22px,100%);background:linear-gradient(#8bf4df,#6a8adb);border-radius:7px 7px 2px 2px}
+.trendChart button[aria-pressed=true] i,.trendChart button:hover i{background:#fbb2cd}
+.trendCaption{text-align:center;font-size:12px;color:#e4ddff}
+.trendRange button{padding:5px 14px}
+.toolLaunch{display:flex;width:100%;align-items:center;justify-content:center;gap:4cqw}
+#watchUI .toolLaunch .btn{width:28cqw;height:9cqw;font-size:4.2cqw}
+#other .xemInfo b{color:var(--ice)}
+#other .xemInfo p{margin-top:5px}
+#other .xemPick{margin:11px 0}
+#other .xemPick select{max-width:68%;min-width:55%;font-size:14px}
+#xemText{display:block;width:100%;resize:vertical;background:none;border:0;color:white;outline:0;padding:0;max-height:10em;min-height:3em;font:16px/1.5 system-ui}
+#xemText::placeholder{color:#dfd8fbc4}
+#xemThread{max-height:190px;overflow-y:auto;scrollbar-width:thin;display:flex;flex-flow:column;gap:9px;font-size:14px;line-height:1.55;padding:5px 3px 1px 0}
+#xemThread>div{max-width:92%;padding:10px 13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.xemQuestion{align-self:flex-end;border-radius:18px 18px 5px;background:#7461c4a1}
+.xemAnswer{align-self:flex-start;border-radius:18px 18px 18px 5px;background:#ffffff12}
+.xemAnswer small{display:block;color:var(--mint);margin-bottom:4px}
+#xemWatchText{white-space:pre-wrap}
+#watchUI .xemModelName{overflow-wrap:anywhere;width:100%;font-size:4.15cqw;line-height:1.2}
+#other .xemBrand{overflow-wrap:anywhere}
+.xemGroups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:17px}
+.xemGroups button{padding:9px 0;font-size:13px;border-radius:16px;box-shadow:var(--glass);background:#ffffff0f;white-space:nowrap}
+.xemGroups button[aria-pressed=true]{color:#101b21;background:var(--mint);font-weight:650}
+#other .xemPick select{min-width:0;width:66%;text-overflow:ellipsis}
+@media(max-width:380px){.xemGroups button{font-size:12px}.xemGroups{gap:5px}}
+.scene:has(#modelLink[hidden]) #phone{margin-left:auto}
+.scene:has(#modelLink[hidden])::before{content:"第三方文字对话";font-size:13px;color:var(--ice)}
+@media(max-width:360px){.scene:has(#modelLink[hidden])::before{font-size:11px}}
 </style>
 </head>
 <body class="story">
@@ -808,19 +983,41 @@ input[type=range]{width:60%;accent-color:#88f4de;cursor:pointer}
 <header>
   <div class="logo">
     <svg width="30" height="32" viewBox="0 0 30 32" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 6V4q0-2 2-2h7q2 0 2 2v2M9 26v2q0 2 2 2h7q2 0 2-2v-2"/><rect x="4" y="6" width="21" height="20" rx="6"/><path d="M28 11v4M11 12l7.9 3.5-3.7 1.2-1.2 3.5z" stroke-linejoin="round"/></svg>
-    TizzyQ <span>Dot</span><small>3.3</small>
+    TizzyQ <span>Dot</span><small>3.4</small>
+  </div>
+  <div class="previewTools">
+    <div id="sizePick" role="group" aria-label="切换模拟表款">
+      <button data-size="ultra" aria-pressed="true" aria-label="Apple Watch Ultra 3 49 毫米">Ultra 3</button>
+      <button data-size="s640" aria-pressed="false" aria-label="Apple Watch Series 6 40 毫米">S6 · 40 mm</button>
+      <button data-size="s644" aria-pressed="false" aria-label="Apple Watch Series 6 44 毫米">S6 · 44 mm</button>
+    </div>
+    <button id="openHelp" aria-haspopup="dialog" aria-controls="wearHelp"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 5h4m-3 14h2M9 12l2 2 4-4"/></svg>安装步骤</button>
   </div>
   <button class="backhome" data-do="start" hidden>‹　主屏</button>
   <button class="reset" aria-label="重新开始" data-do="reset"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8A7 7 0 1 1 4 14M3 3.5V8h4.5"/></svg>重新开始</button>
 </header>
+<dialog id="wearHelp" aria-labelledby="helpTitle">
+  <div class="helpTop"><span id="helpModel"></span><button id="closeHelp" aria-label="关闭安装步骤" autofocus>×</button></div>
+  <h2 id="helpTitle">在 iPhone 上安装到手表</h2>
+  <p>两块表共用同一个 iPhone 应用。每次连接一块表，切换后重复以下步骤。</p>
+  <ol>
+    <li><b>选中这块表</b>在 iPhone 的 Watch App 打开「所有手表」，选择 <span id="activeModel"></span>。保持手表解锁并靠近 iPhone，等到连接完成。</li>
+    <li><b>从 Mac 安装已签名的应用</b>把解锁的 iPhone 接到 Mac 并信任电脑。在解压后的工程目录，打开终端运行对应命令。需要兼容的 Xcode 和有效签名。<div class="cmdLine"><code id="repairCommand">bash WorkBuddy.command <span></span></code><button data-copy-id="repairCommand">复制</button></div></li>
+    <li><b>确认手表上的安装</b>在 iPhone 的 Watch App 打开「我的手表」→「App」（部分版本直接下滑）。如 TizzyQ Dot 仍在「可用 App」，点旁边的「安装」。安装完成后，在 iPhone 和手表各打开一次 TizzyQ Dot，点手表上的 iPhone 状态检查连接。</li>
+    <li><b>可选 · 在 Mac 核对版本</b>保留签名构建文件，在同一目录运行只读核对。<div class="cmdLine"><code id="verifyCommand">bash WorkBuddy.command <span></span></code><button data-copy-id="verifyCommand">复制</button></div></li>
+  </ol>
+  <p class="demoNote">此页仅模拟界面。网页不会连接设备，也不能代替 Apple 的签名、配对或安装确认。</p>
+</dialog>
 <main>
   <div class="devices">
     <section class="watch" aria-label="模拟 Apple Watch Ultra 3">
+      <div class="watchScale">
       <div class="watch-housing">
         <div class="band"></div><div class="orange"></div><div class="guard"></div>
         <button id="crown" aria-label="表冠，上下拖动或使用键盘方向键滚动" title="上下拖动表冠来滚动"></button>
         <div class="case"></div>
         <div class="screen"><button id="watchBack" data-do="start" aria-label="返回主屏" hidden>‹</button><time></time><div id="watchUI"></div></div>
+      </div>
       </div>
     </section>
     <div class="bridge" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -862,11 +1059,43 @@ input[type=range]{width:60%;accent-color:#88f4de;cursor:pointer}
   </div>
   <div class="helper" aria-live="polite"><h2 id="step"></h2><span id="tip"></span></div>
 </main>
-<footer><strong>本地模拟 · 不会联网、读取健康数据或连接设备</strong><span>Apple Watch Ultra 3　 /　 iPhone　 /　 MacBook</span><div id="download" hidden><a id="guide" href="./Install.html">安装指南　↗</a><a href="./TizzyQ-Dot.zip" download><svg width="19" height="19" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M10 2v10M6 8l4 4 4-4M3 13v4h14v-4"/></svg>下载 3.3 工程</a></div></footer>
+<footer><strong>本地模拟 · 不会联网、读取健康数据或连接设备</strong><span>Ultra 3 · Series 6　 /　 iPhone　 /　 MacBook</span><div id="download" hidden><a id="guide" href="./Install.html">安装指南　↗</a><a href="./TizzyQ-Dot.zip" download><svg width="19" height="19" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M10 2v10M6 8l4 4 4-4M3 13v4h14v-4"/></svg>下载 3.4 工程</a></div></footer>
 <script>
 'use strict';
 const $ = sel => document.querySelector(sel);
 const watch = $('#watchUI'), mac = $('#desktop');
+const simulatorSizes = {ultra:'Ultra 3 · 49 mm',s640:'Series 6 · 40 mm',s644:'Series 6 · 44 mm'};
+function selectPreviewSize(value) {
+ const label=simulatorSizes[value];
+ const device=$('.watch');
+ device.dataset.size=value;
+ device.setAttribute('aria-label','模拟 Apple Watch '+label);
+ for(const button of document.querySelectorAll('#sizePick button')) button.setAttribute('aria-pressed',String(button.dataset.size===value));
+ $('#helpModel').textContent='Apple Watch '+label;
+ $('#activeModel').textContent=label;
+ const suffix=value==='ultra'?'ultra3':'s6';
+ $('#repairCommand span').textContent='--repair-'+suffix;
+ $('#verifyCommand span').textContent='--verify-'+suffix;
+}
+for(const button of document.querySelectorAll('#sizePick button')) button.onclick=()=>selectPreviewSize(button.dataset.size);
+selectPreviewSize('ultra');
+$('#openHelp').onclick=()=>{
+ for(const action of document.querySelectorAll('[data-copy-id]'))action.textContent='复制';
+ const dialog=$('#wearHelp');
+ dialog.showModal();dialog.scrollTop=0;
+};
+for(const action of document.querySelectorAll('[data-copy-id]'))action.onclick=async()=>{
+ const code=document.getElementById(action.dataset.copyId);
+ try{
+  await navigator.clipboard.writeText(code.textContent);
+  action.textContent='已复制';
+ }catch{
+  const range=document.createRange(); range.selectNodeContents(code);
+  const selection=window.getSelection(); selection.removeAllRanges();selection.addRange(range);
+  action.textContent='手动复制';
+ }
+};
+$('#closeHelp').onclick=()=>$('#wearHelp').close();
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const clip = (v,min,max)=>Math.max(min,Math.min(v,max));
 const poses = {
@@ -1065,6 +1294,7 @@ if(/^https?:$/.test(location.protocol))$('#download').hidden=false;
 const icon=(name,c='')=>'<svg class="'+c+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+({
 
 
+ cloud:'<path d="M6 19h12a4.5 4.5 0 0 0 .3-9A6.5 6.5 0 0 0 5.6 8.7 5.2 5.2 0 0 0 6 19Z"/><path d="M9 13.5h6M12 10.5v6"/>',
  mail:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 6 9-6"/>',
  live:'<path d="M3 9v6M7.5 5v14M12 2v20M16.5 6v12M21 9v6" stroke-width="2.5"/>',
  hanging:'<path d="M2 14.8c0-1.3.4-2.6 1.3-3.4C5.8 9 8.1 8 12 8s6.2 1 8.7 3.4c.9.8 1.3 2.1 1.3 3.4l-1 1.5-5.1-1.5-.5-2.8a10 10 0 0 0-6.8 0l-.5 2.8L3 16.3z" fill="currentColor"/>',
@@ -1111,7 +1341,7 @@ const moodList=Object.keys(moodNames);
 const input=$('#query'), historyBox=$('#history'), opt=$('#options'), panel=$('#other');
 const $all=selector=>document.querySelectorAll(selector);
 let phone=true, messages=[], pending=null, lastQ='', topic='', speaker=null, localVoice=null, autoVoice=false, modeTool='', moodIndex=1, petStep=0, breathTimer=0, breathStart=0, visitTimer=0, quickMap=[], nameTag='';
-const storyViews=['connectivity','nativeDot','live','projects','images','imgReview','imgWait','imgResult','models','sound','webwaiting','health','handoff','macSample','start','ask','reply','wait','failed','tools','breath','done','gallery','greet','webinfo'];
+const storyViews=['xemHub','workouts','accountHub','relayHub','codexHub','connectivity','nativeDot','live','projects','images','imgReview','imgWait','imgResult','models','sound','webwaiting','health','handoff','macSample','start','ask','reply','wait','failed','tools','breath','done','gallery','greet','webinfo'];
 function changeView(key){
  clearTimeout(checkTimer);
  if(phase==='live')stopLive();
@@ -1125,7 +1355,7 @@ function changeView(key){
  document.body.classList.toggle('story',story);
  $('.backhome').hidden=key==='start'||key==='greet';
  $('#watchBack').hidden=key==='start'||key==='session'||key==='greet';
- $('#watchBack').dataset.do=key==='pair'||key==='scan'||key==='deny'?'home':key==='done'||key==='breath'?'tools':['imgWait','imgReview','imgResult'].includes(key)?'images':'start';
+ $('#watchBack').dataset.do=key==='pair'||key==='scan'||key==='deny'?'home':key==='workouts'?'health':['done','breath','xemHub','accountHub','relayHub','codexHub'].includes(key)?'tools':['imgWait','imgReview','imgResult'].includes(key)?'images':'start';
  if(story)mac.innerHTML='';
  if(key==='start'||key==='home'||key==='tools')modeTool='';
  if(!story)crown.disabled=key!=='session';else crown.disabled=true;
@@ -1137,7 +1367,7 @@ function phoneStatus(){
  if(dot){dot.textContent='iPhone '+(phone?'已连接':'离线');dot.classList.toggle('offline',!phone)}
 }
 function homeScreen(mood='wave',caption='TizzyQ Dot · 点我'){
- watch.innerHTML='<div class="watchStatusLine"><button id="watchPhone" title="连接检查" aria-label="连接检查" data-do="connectivity"></button><button class="dotEntry" data-do="dotTask">'+icon('mail')+'原生 Dot</button></div><button aria-label="TizzyQ Dot · 点我" class="hero-pet" data-do="greet">'+pet(mood)+'<span class="watch-note">'+caption+'</span></button>'+
+ watch.innerHTML='<div class="watchStatusLine"><button id="watchPhone" title="连接检查" aria-label="连接检查" data-do="connectivity"></button><button class="dotEntry" data-do="dotTask">'+icon('mail')+'原生 Dot</button></div><button aria-label="TizzyQ Dot · 点我" class="hero-pet" data-do="greet">'+pet(mood)+'<span class="watch-note '+(phase==='greet'?'helloText':'')+'">'+caption+'</span></button>'+
  '<div class="row watch-talk">'+btn('live',icon('live')+'通话','primary begin')+voiceIcon('voiceAsk','听写提问')+btn('ask',messages.length?'继续聊':'打字问','asknow')+'</div>'+
  '<div class="row pair-buttons homeActions"><button class="btn net" aria-label="联网查" title="联网查" data-do="webinfo">'+icon('globe')+'</button>'+btn('images','画图')+btn('tools','工具')+btn('home','遥控')+'</div>';phoneStatus();
 }
@@ -1179,9 +1409,10 @@ const voiceLine=()=>'<div class="voiceLine'+(voiceDemo?'':' rest')+'">'+[18,38,5
 const dock=$('.dock');
 dock.innerHTML=dockActions.map(([k,i,t])=>btn(k,icon(i)+t)).join('');
 function drawDock(key){
+ $('#modelLink').hidden=key==='xemHub';
  $('#dotEntry').hidden=!['start','greet','reply','ask','failed'].includes(key);
  $('#dotEntry').innerHTML=icon('mail')+'原生 Dot';
- const tab=['projects','nativeDot','connectivity'].includes(key)?'tools':imageViews.includes(key)?'images':['webinfo','webwaiting'].includes(key)?'webinfo':['sound'].includes(key)?'sound':['health','handoff','macSample'].includes(key)?'health':['gallery','tools','breath','done'].includes(key)?'tools':'start';
+ const tab=['xemHub','accountHub','relayHub','codexHub','projects','nativeDot','connectivity'].includes(key)?'tools':imageViews.includes(key)?'images':['webinfo','webwaiting'].includes(key)?'webinfo':['sound'].includes(key)?'sound':['workouts','health','handoff','macSample'].includes(key)?'health':['gallery','tools','breath','done'].includes(key)?'tools':'start';
  dock.querySelectorAll('button').forEach(button=>button.setAttribute('aria-current',String(button.dataset.do===tab&&key!=='models')));
  $('#modelLink').innerHTML=icon('model')+'<span>'+esc(displayModel())+'</span>'+icon('down');
  $('#modelLink').setAttribute('aria-label','模型与记忆 · '+displayModel());
@@ -1340,12 +1571,138 @@ function webSearch(q){
   webDraft='';show('webinfo')
  },740);
 }
+// Workout samples are local to this view and excluded from summaries, handoffs and task drafts.
+const workoutTypes=['步行','跑步','骑行','游泳','徒步','传统力量训练','瑜伽','普拉提','高强度间歇训练','舞蹈','划船','其他运动'];
+const workoutDays=['昨天','前天','3 天前','7 天前','14 天前','21 天前'];
+const workoutTimes=['07:15','10:00','13:30','17:00','19:30'];
+const sampleWorkouts=[
+ {kind:'步行',day:'昨天',time:'07:15',mins:25},
+ {kind:'骑行',day:'3 天前',time:'17:00',mins:42},
+ {kind:'瑜伽',day:'7 天前',time:'10:00',mins:30},
+ {kind:'徒步',day:'14 天前',time:'10:00',mins:55},
+ {kind:'舞蹈',day:'21 天前',time:'19:30',mins:35}
+];
+const workoutSeed=()=>({kind:'跑步',day:'前天',time:'17:00',mins:30});
+const freshWorkout=()=>({hasRead:false,period:7,dayIndex:-1,screen:'home',draft:workoutSeed(),saved:[]});
+let workouts=freshWorkout();
+const workoutLabel=x=>x.kind+' · '+x.mins+' 分钟';
+const workoutTime=x=>x.day+' '+x.time;
+const workoutRepeated=x=>[...(workouts.hasRead?sampleWorkouts:[]),...workouts.saved].some(entry=>entry.day===x.day&&entry.time===x.time&&entry.kind===x.kind&&entry.mins===x.mins);
+function workoutRow(x,added=false){
+ return '<div class="sessionRow">'+icon(x.kind==='步行'?'walk':'fitness')+'<div><b>'+workoutLabel(x)+'</b><small>'+workoutTime(x)+'</small></div><span>'+(added?'本页补记':'示例')+'</span></div>';
+}
+const sessionAge=[1,2,3,7,14,21];
+function sampleReport(){
+ const period=workouts.period;
+ const daily=Array(period).fill(0);
+ const samples=[...workouts.saved,...sampleWorkouts].sort((a,b)=>workoutDays.indexOf(a.day)-workoutDays.indexOf(b.day)||b.time.localeCompare(a.time)).slice(0,50);
+ let total=0,num=0;
+ for(const entry of samples){
+  const age=sessionAge[workoutDays.indexOf(entry.day)];
+  if(age>=period)continue;
+  daily[period-age-1]+=entry.mins;total+=entry.mins;num++;
+ }
+ const active=daily.filter(n=>n>0).length;
+ const max=Math.max(...daily,1);
+ const periodName='近 '+period+' 天';
+ const info=periodName+'，'+num+' 次运动，合计 '+total+' 分钟，分布在 '+active+' 天。';
+ const caption='每日运动时长（分钟）';
+ const bars=daily.map((n,i)=>{
+  const label=(i===period-1?'今天':(period-i-1)+' 天前')+' · '+n+' 分钟';
+  return '<button data-do="sessionBar'+i+'" style="--h:'+Math.round(100*n/max)+'%" aria-pressed="'+(workouts.dayIndex===i)+'" aria-label="'+label+'" title="'+label+'"><i></i></button>';
+ }).join('');
+ const day=workouts.dayIndex,age=period-day-1;
+ const selected=day<0?'点选柱形查看当天时长':(age===0?'今天':age+' 天前')+' · '+daily[day]+' 分钟';
+ const content='<div class="between dotNav"><h1>运动趋势与报告</h1>'+btn('workoutHome','返回','small-btn')+'</div>';
+ const title='<div class="between"><b>本地示例</b><div class="line trendRange">'+[7,30].map(n=>btn('range'+n,n+' 天',period===n?'chosen':'')).join('')+'</div></div>';
+ if(workouts.screen==='report'){
+  return content+title+'<div class="result"><b>'+caption+'</b><div class="trendChart" role="group" aria-label="示例运动时长">'+bars+'</div><div class="trendCaption" aria-live="polite">'+selected+'</div></div>'+
+   '<div class="result"><b>本地报告</b><p>'+info+' 每次平均 '+(num?Math.round(total/num):0)+' 分钟。</p></div>'+
+   bar(item('reportReview','star','预览 AI 分析内容','primary'),item('workoutHome','list','运动记录'))
+ }
+ const answered=workouts.screen==='reportDone';
+ return content+'<div class="result"><b>AI 可见的摘要 · 演示</b><p id="reportText">'+info+'</p></div>'+
+  '<p class="cloudHint">仅演示时间范围、运动次数、合计时长与运动天数。不会加入时间明细、姓名、心率或路线。</p>'+
+  (answered?'<div class="result" role="status"><b>预设分析 · 未调用 AI</b><p>示例中，平均每个运动日约 '+Math.round(total/Math.max(1,active))+' 分钟。可以对照不同周期的运动天数，看看哪种节奏更方便坚持。</p></div>':'')+
+  bar(answered?'':item('reportConfirm','check','确认模拟分析','primary'),item('workoutReport','retry','返回本地报告'));
+}
+
+function renderWorkouts(){
+ const w=workouts,d=w.draft;
+ const title='<div class="between dotNav"><h1>运动记录</h1>'+btn('health','返回健康','small-btn')+'</div>';
+ const notice='<p class="cloudHint">本页只用模拟记录。不会访问 Apple 健康，也不会上传到 Mac、AI 或云端。</p>';
+ const sample='<div class="cloudMini">本地模拟 · 运动记录</div>';
+ const instruction='<div class="status-short">在 iPhone 上操作</div>';
+ watch.innerHTML=pet(w.screen==='saved'?'celebrate':'focus','small')+sample+instruction+btn('health','返回健康','watch-choice');
+ if(w.screen.startsWith('report')&&w.hasRead){
+  panel.innerHTML=sampleReport()+notice;return
+ }
+ if(w.screen==='draft'){
+  const list=(label,field,values)=>'<label>'+label+'<select id="sample'+field+'" data-workout-field="'+field+'">'+options(values,d[field])+'</select></label>';
+  panel.innerHTML=title+'<p>补记一次运动 · 请选择示例时间和类型。仅模拟写入运动记录，无需先开启读取。</p>'+
+   '<div class="controls workoutInputs">'+list('运动类型','kind',workoutTypes)+list('示例日期','day',workoutDays)+list('开始时间','time',workoutTimes)+
+   '<label>时长 <span class="durationControl"><input type="number" id="sampleMins" step="1" min="1" max="1440" inputmode="numeric" value="'+d.mins+'"> 分钟</span></label></div>'+
+   '<p role="status" id="durationNote"></p>'+bar(item('workoutReview','list','核对这次运动','primary'),item('workoutCancel','retry','取消'))+notice;
+  const validate=()=>{
+   const valid=Number.isInteger(d.mins)&&d.mins>=1&&d.mins<=1440;
+   const duplicate=valid&&workoutRepeated(d);
+   const note=$('#durationNote');
+   note.textContent=duplicate?'示例列表中已有相同记录，请先核对。':'时长为 1 至 1,440 整分钟，结束时间不能晚于现在。';
+   note.classList.toggle('warn',!valid||duplicate);
+   $('#other [data-do=workoutReview]').disabled=!valid||duplicate;
+  };
+  $all('[data-workout-field]').forEach(node=>node.onchange=()=>{d[node.dataset.workoutField]=node.value;validate()});
+  $('#sampleMins').oninput=e=>{d.mins=Number(e.target.value);validate()};
+  validate();return
+ }
+ if(w.screen==='review'||w.screen==='saved'){
+  const saved=w.screen==='saved';
+  panel.innerHTML=title+'<h2 class="workoutSub" role="status">'+(saved?'已模拟补记 · 仅在本页':'核对这次运动')+'</h2>'+
+   '<div class="result workoutCard">'+workoutRow(d,saved)+'</div>'+
+   '<p class="cloudHint">'+(saved?'实际的 Apple 健康没有改变。点「重新开始」即可清空本页示例。':'在真机点击「确认写入 Apple 健康」后，按系统提示单独允许写入体能训练。这不会授予读取权限。')+'</p>'+
+   (saved?bar(item('workoutHome','heart','返回运动记录','primary')):bar(item('workoutSave','check','确认模拟写入','primary'),item('workoutEdit','keyboard','修改'),item('workoutCancel','retry','取消')))+notice;
+  return
+ }
+ let list='';
+ if(w.hasRead){
+  const items=[...w.saved,...sampleWorkouts].sort((a,b)=>workoutDays.indexOf(a.day)-workoutDays.indexOf(b.day)||b.time.localeCompare(a.time)).slice(0,50);
+  list='<div class="result workoutCard"><div class="between"><b>近 30 天 · 示例</b>'+btn('workoutHide','隐藏','small-btn')+'</div><div class="sampleSessions" tabindex="0">'+items.map(x=>workoutRow(x,w.saved.includes(x))).join('')+'</div></div>'+bar(item('workoutReport','activity','运动趋势与报告','primary'));
+ }
+ panel.innerHTML=title+'<p>真机分别请求体能训练的读取和写入权限。只读可查看近 30 天内最多 50 条记录。</p>'+
+   bar(item('workoutRead','activity',w.hasRead?'刷新示例':'读取最近 30 天','primary'),item('workoutDraft','keyboard','补记一次运动'))+list+notice;
+}
+function workoutAction(key){
+ const w=workouts,d=w.draft;
+ if(key.startsWith('sessionBar')&&w.hasRead&&w.screen==='report'){
+  const n=Number(key.slice(10));if(Number.isInteger(n)&&n>=0&&n<w.period)w.dayIndex=n;
+  $all('.trendChart button').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===n)));
+  const button=$('.trendChart button[aria-pressed=true]');
+  if(button) $('.trendCaption').textContent=button.getAttribute('aria-label');return true
+ }
+ switch(key){
+ case 'workoutReport':if(w.hasRead)w.screen='report';break;
+ case 'range7':case 'range30':w.period=Number(key.slice(5));w.dayIndex=-1;break;
+ case 'reportReview':if(w.hasRead&&w.screen==='report')w.screen='reportReview';break;
+ case 'reportConfirm':if(w.hasRead&&w.screen==='reportReview')w.screen='reportDone';break;
+ case 'workouts':case 'workoutHome':w.screen='home';break;
+ case 'workoutRead':w.hasRead=true;break;
+ case 'workoutHide':w.hasRead=false;break;
+ case 'workoutDraft':w.draft=workoutSeed();w.screen='draft';break;
+ case 'workoutEdit':w.screen='draft';break;
+ case 'workoutCancel':w.draft=workoutSeed();w.screen='home';break;
+ case 'workoutReview':if(w.screen==='draft'&&Number.isInteger(d.mins)&&d.mins>0&&d.mins<=1440&&!workoutRepeated(d))w.screen='review';break;
+ case 'workoutSave':if(w.screen==='review'&&!workoutRepeated(d)){w.saved.push({...d});w.screen='saved'}break;
+ default:return false
+ }
+ show('workouts');return true
+}
+
 function renderHealth(key){
  const picked=metrics.filter((_,i)=>selected.has(i));
  const brief=picked.map(([title,num,unit])=>title+' '+num+' '+unit).join('，');
  if(key==='health'){
   watch.innerHTML=icon('heart','healthIcon')+'<div class="status-short">今日步数 · 示例</div><b class="healthNum">6,482</b><div class="status-short">在 iPhone 选择指标</div>'+btn('breath','呼吸练习','primary');
-  panel.innerHTML='<h1>今日健康</h1><p>这是示例数据。点选要使用的指标，确认后再分析或分享。</p><div class="metrics">'+metrics.map(([title,num,unit,i,color],n)=>'<button style="--accent:'+color+'" data-do="metric'+n+'" aria-pressed="'+selected.has(n)+'"><span>'+icon(i)+' '+(n===1?'距离':n===2?'能量':n===4?'心率':title)+'</span><b>'+num+'<small>'+unit+'</small></b></button>').join('')+
+  panel.innerHTML='<div class="between dotNav"><h1>今日健康</h1>'+btn('workouts',icon('fitness')+'运动记录','small-btn')+'</div><p>这是示例数据。点选要使用的指标，确认后再分析或分享。</p><div class="metrics">'+metrics.map(([title,num,unit,i,color],n)=>'<button style="--accent:'+color+'" data-do="metric'+n+'" aria-pressed="'+selected.has(n)+'"><span>'+icon(i)+' '+(n===1?'距离':n===2?'能量':n===4?'心率':title)+'</span><b>'+num+'<small>'+unit+'</small></b></button>').join('')+
   '<button class="summary" data-do="checkAll">'+(selected.size===metrics.length?'取消全选':'选择全部')+'</button></div>'+
   bar('<button class="btn item primary" data-do="sampleAI" '+(!picked.length?'disabled':'')+'>'+icon('star')+'分析示例</button>','<button class="btn item" data-do="handoff" '+(!picked.length?'disabled':'')+'>'+icon('laptop')+'传给 Mac</button>')+
   (sampleAnswer?'<div class="result" role="status"><b>本地摘要 · 示例</b><p>'+esc(sampleAnswer)+'</p></div>':'');
@@ -1632,6 +1989,226 @@ function nativeDotAction(key){
  show('nativeDot');return true
 }
 
+// No external account, microphone, stored credentials or network in this preview.
+const freshCloudDemo=()=>({checked:false,stage:'project',draft:'',step:0});
+let cloudDemo=freshCloudDemo();
+const cloudProject='TizzyQ Dot';
+const cloudEvents=['排队中','进行中','已完成'];
+const cloudDictation='请检查 Series 6 上的打字和听写按钮，列出需要真机验证的项目。';
+const cloudReady=()=>phone&&cloudDemo.checked;
+const cloudCount=s=>Array.from(s.trim()).length;
+const blockedCloudInput=text=>text.trim()==='-'||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(text)||/\b(?:sk-|gh[oprsu]_|github_pat_)[a-z0-9_-]{12,}|\bbearer\s+\S{10,}|\b(?:access_token|refresh_token|session[-_]token|authorization|cookie)["']?\s*[:=]\s*\S{6,}|\beyJ[a-z0-9_-]{8,}\.[a-z0-9_-]{8,}\.[a-z0-9_-]{8,}|-----BEGIN .*PRIVATE KEY-----/i.test(text);
+const cloudValid=()=>!!cloudDemo.draft.trim()&&cloudCount(cloudDemo.draft)<=600&&!blockedCloudInput(cloudDemo.draft);
+function cloudHeader(key){
+ const tabs=[['accountHub','phone','官方入口'],['relayHub','globe','私有中继'],['codexHub','folder','Codex 云端']];
+ return '<div class="between dotNav"><h1>云端与账号</h1><span class="cloudTag">'+icon('wrist')+'本地模拟</span></div>'+
+ '<div class="line dotTabs cloudTabs">'+tabs.map(([k,i,t])=>'<button data-do="'+k+'" aria-pressed="'+(k===key)+'" class="'+(k===key?'chosen':'')+'">'+icon(i)+t+'</button>').join('')+'</div>';
+}
+function relayState(){
+ const checked=cloudReady();
+ return '<div role="status" class="result cloudState '+(checked?'verified':'')+'">'+icon(checked?'check':'cloud')+'<div><b>'+
+  (!phone?'模拟 iPhone 离线':checked?'示例中继可用':'示例配置已保存')+
+  '</b><small>'+(checked?'模拟权限 · 可提交任务':'尚未验证服务访问权限')+'</small></div>'+
+  btn(phone?'cloudCheck':'phone',phone?(checked?'重新检查':'模拟检查'):'模拟连接','small-btn')+'</div>';
+}
+function cloudWatchDraft(){
+ return '<div class="watch-message cloudDraft" tabindex="0">'+esc(blockedCloudInput(cloudDemo.draft)?'请移除凭据或特殊字符':cloudDemo.draft.trim()||'打字或选择模拟听写')+'</div>';
+}
+function renderCloud(key){
+ const top=cloudHeader(key), c=cloudDemo;
+ const status='<b class="cloudMini">Codex 云端 · 模拟</b>';
+ const example='<p class="cloudHint">只演示本页样例，不会联网、登录或修改文件。请勿填写密码或密钥。</p>';
+ const project='<div class="result cloudState">'+icon('folder')+'<div><b>'+cloudProject+'</b><small>示例项目 · 仅在此页使用</small></div></div>';
+ if(key==='accountHub'){
+  watch.innerHTML=pet('wave','mood')+'<b class="state">云端与账号</b><div class="cloudMini">登录请在 iPhone 完成</div>'+btn('codexHub','Codex 云端','primary');
+  panel.innerHTML=top+'<p>使用官方 App 或浏览器登录。登录状态留在官方服务，TizzyQ Dot 不会读取你的登录凭据。</p>'+
+  '<details open><summary>ChatGPT · 对话与项目</summary><p>在 iPhone 的 ChatGPT App 或浏览器打开 chatgpt.com，登录后从侧边栏选择项目或历史对话。手表不会自动同步这些内容。</p></details>'+
+  '<details><summary>Codex · 官方工作区</summary><p>在 iPhone 的 ChatGPT 进入 Codex，确认账号、工作区和项目访问权限。若要控制自己的电脑，可在 Mac 的 ChatGPT 设置中打开 Connections → Control this Mac or PC，通过同一账号和工作区扫码配对。手表任务还需配置私有 HTTPS 中继。</p></details>'+
+  '<details><summary>Dot · 原生语音</summary><p>在 ChatGPT App 选择可用的 Dot，打开对话并点电话图标。是否可用取决于账号和工作区。</p></details>'+
+  bar(item('relayHub','cloud','查看私有中继','primary'),item('nativeDot','mail','原生 Dot 指南'))+example;
+  return
+ }
+ if(key==='relayHub'){
+  watch.innerHTML=pet(cloudReady()?'happy':'focus','small')+'<b class="state">私有 HTTPS 中继</b><div class="cloudMini">'+(!phone?'模拟 iPhone 离线':cloudReady()?'示例服务可用':'示例配置待验证')+'</div>'+
+    (cloudReady()?btn('codexHub','查看示例项目','primary'):btn(phone?'cloudCheck':'phone',phone?'模拟检查':'模拟连接','primary'))+btn('tools','返回工具','watch-choice');
+  panel.innerHTML=top+'<p>iPhone 通过私有 HTTPS 中继连接任务服务。保存配置后，仍需检查服务是否允许访问项目。</p>'+relayState()+
+   (cloudReady()?project+bar(item('codexHub','folder','核对项目','primary')):'<p class="cloudHint">本页使用预置配置。点「模拟检查」查看示例响应。</p>')+example;
+  return
+ }
+ if(!cloudReady()){
+  watch.innerHTML=pet(phone?'focus':'sad','small')+status+'<div class="watch-message">'+(phone?'先检查示例中继':'模拟 iPhone 离线')+'</div>'+
+   btn(phone?'cloudCheck':'phone',phone?'模拟检查':'模拟连接','primary')+btn('tools','返回工具','watch-choice');
+  panel.innerHTML=top+'<p>开始前先确认 iPhone 连接与中继访问权限。'+(c.stage==='progress'?'已有模拟任务，恢复后可继续查看。':c.draft?'本页已保留草稿。':'')+'</p>'+relayState()+example;
+  return
+ }
+ const title='<b class="state">'+cloudProject+'</b>';
+ const row=(a,b)=>'<div class="row pair-buttons">'+a+b+'</div>';
+ if(c.stage==='project'){
+  watch.innerHTML=pet('discover','small')+status+title+'<div class="watch-note">示例项目</div>'+btn('cloudCompose','写任务','primary')+btn('relayHub','中继状态','watch-choice');
+  panel.innerHTML=top+'<p>先核对目标项目。只有明确确认后，才会进入模拟任务队列。</p>'+project+
+    bar(item('cloudCompose','keyboard','写任务','primary'),item('relayHub','cloud','中继状态'))+example;
+  return
+ }
+ if(c.stage==='compose'){
+  watch.innerHTML=status+title+cloudWatchDraft()+row(btn('cloudType','打字'),btn('cloudVoice','模拟听写'))+btn('cloudReview','核对任务','primary cloudAccept');
+  panel.innerHTML=top+'<div class="between"><b>'+cloudProject+'</b>'+btn('cloudBack','核对项目','small-btn')+'</div>'+
+   '<div class="dotEditCard"><label for="cloudEditor">示例任务<span class="dotCount" id="cloudCount"></span></label><textarea id="cloudEditor" maxlength="6000" placeholder="写下任务，或点模拟听写使用示例" autocorrect="off" autocomplete="off" spellcheck="false" rows="3"></textarea></div>'+
+   bar(item('cloudReview','list','核对任务','primary'),item('cloudVoice','mic','模拟听写'),item('cloudClear','retry','清空'))+
+   '<p class="cloudHint">模拟听写会填入示例文字，不会打开麦克风。最多 600 字。</p>'+example;
+  const editor=$('#cloudEditor');
+  editor.value=c.draft;
+  editor.oninput=()=>{
+   c.draft=editor.value;
+   const count=cloudCount(c.draft);
+   const blocked=blockedCloudInput(c.draft);
+   $('#cloudCount').textContent=blocked?'请移除凭据或特殊字符':count+' / 600';
+   $('#cloudCount').style.color=blocked||count>600?'#ffa8b1':'';
+   $('#watchUI .cloudDraft').textContent=blocked?'请移除凭据或特殊字符':c.draft.trim()||'打字或选择模拟听写';
+   $all('[data-do=cloudReview]').forEach(button=>button.disabled=!cloudValid());
+  };
+  editor.oninput();return
+ }
+ const body='<section class="result snippet"><div class="between"><b>'+cloudProject+'</b><small>示例项目</small></div><p class="codexSummary" tabindex="0">'+esc(c.draft.trim())+'</p></section>';
+ if(c.stage==='review'){
+  watch.innerHTML=status+title+cloudWatchDraft()+btn('cloudApprove','确认模拟提交','primary cloudAccept')+row(btn('cloudCompose','修改'),btn('cloudCancel','取消'));
+  panel.innerHTML=top+'<p>请核对目标项目与完整任务。演示不计费，真机提交可能消耗额度或产生费用。</p>'+body+
+   bar(item('cloudApprove','check','确认模拟提交','primary'),item('cloudCompose','keyboard','修改'),item('cloudCancel','retry','取消'))+example;
+  return
+ }
+ const done=c.step===2,label=cloudEvents[c.step];
+ const advance=done?'cloudAgain':'cloudNext',advanceText=done?'新建任务':'刷新进度';
+ watch.innerHTML=pet(done?'celebrate':c.step?'focus':'look','small')+status+'<b class="state" role="status">'+label+'</b>'+
+  '<div class="watch-message">'+(done?'示例结果请在手机查看':cloudProject)+'</div>'+btn(advance,advanceText,'primary')+btn('tools','返回工具','watch-choice');
+ panel.innerHTML=top+'<div role="status">模拟任务 · '+label+'</div><ol class="cloudSteps">'+cloudEvents.map((label,i)=>'<li class="'+(i<=c.step?'on':'')+'"'+(c.step===i?' aria-current="step"':'')+'>'+label+'</li>').join('')+'</ol>'+body+
+  (done?'<p class="cloudHint">预设结果示例　分别在 40 mm 与 44 mm 表盘检查打字、听写、取消和重新提交。没有实际运行任务。</p>':'<p class="cloudHint">点「刷新进度」推进本地示例。</p>')+
+  bar(item(advance,done?'keyboard':'retry',advanceText,'primary'),item('tools','tools','返回工具'))+example;
+}
+function cloudAction(key){
+ const c=cloudDemo;
+ switch(key){
+ case 'accountHub':case 'relayHub':case 'codexHub':show(key);return true;
+ case 'cloudCheck':if(phone){c.checked=true;show(phase)}return true;
+ case 'cloudCompose':if(cloudReady()&&['project','review'].includes(c.stage))c.stage='compose';break;
+ case 'cloudBack':case 'cloudCancel':if(c.stage!=='progress')c.stage='project';break;
+ case 'cloudType':$('#cloudEditor')?.focus();return true;
+ case 'cloudVoice':case 'cloudClear':if(c.stage==='compose')c.draft=key==='cloudVoice'?cloudDictation:'';break;
+ case 'cloudReview':if(c.stage==='compose'&&cloudValid())c.stage='review';break;
+ case 'cloudApprove':if(c.stage==='review'&&cloudReady()&&cloudValid()){c.stage='progress';c.step=0}break;
+ case 'cloudNext':if(c.stage==='progress'&&cloudReady())c.step=Math.min(2,c.step+1);break;
+ case 'cloudAgain':if(c.stage==='progress'&&c.step===2){c.draft='';c.stage='project';c.step=0}break;
+ default:return false;
+ }
+ show('codexHub');return true
+}
+
+// Local examples only. No authentication, fetch, storage or shared conversations.
+const xemFamilyModels={"GPT":["gpt-6.3-astra","gpt-6.2-sol","gpt-6.2-astra","gpt-6.1-terra","gpt-6.1-sol","gpt-6-sol","gpt-6-astra","gpt-5.6-terra","gpt-5.6-sol"],"Claude":["claude-sonnet-5.5","claude-sonnet-5-5","claude-sonnet-5","claude-sonnet-4-6","claude-sonnet-4-5-20250929","claude-sonnet-4-5","claude-sonnet-4","claude-opus-5.5","claude-opus-5-thinking","claude-opus-5-5","claude-opus-5","claude-opus-4-8","claude-opus-4-7","claude-opus-4-6","claude-opus-4-5","claude-haiku-5.5","claude-haiku-5-5","claude-haiku-4-5-20251001","claude-haiku-4-5","claude-fable-5-2","claude-fable-5-1","claude-fable-5"],"DeepSeek":["global:deepseek-v4.1-flash-sg","deepseek-v4.1-flash-1017-cyber","deepseek-v4.1-flash-1017","deepseek-v4.1-flash","deepseek-v4-pro"],"Kimi":["moonshotai/kimi-k3.1-pro","kimi-k3.1-pro-highspeed","kimi-k3.1-pro","kimi-k3"],"Gemini":["gemini-4-neon-high","gemini-4-neon-c","gemini-4-neon","gemini-4-hydrogen-high","gemini-4-hydrogen-c","gemini-4-hydrogen","gemini-4-carbon-high","gemini-4-carbon-c","gemini-4-carbon","gemini-4-argon-c","gemini-3.8-flash-c","gemini-3.8-flash","gemini-3.6-flash-c","gemini-3.5-flash-lite-c","gemini-3.5-flash-lite","gemini-3.1-pro-preview-c","gemini-3.1-pro-preview","gemini-3.1-flash-lite-c","gemini-3.1-flash-lite","gemini-3-flash-preview","gemini-3-flash-c","gemini-3-flash"],"GLM":["z-ai/glm-5.3-flash","glm-5.4","glm-5.3-prime","glm-5.3-flashx","glm-5.3-flash","glm-5.3"],"Grok":["grok-4.7","grok-4.6","grok-4.5"],"MiniMax":["minimaxai/minimax-m3.1-flash","MiniMax-M4","MiniMax-M3.1-Flash","MiniMax-M3","MiniMax-M2.7-highspeed","MiniMax-M2.7","MiniMax-M2.5-highspeed","MiniMax-M2.5","MiniMax-M2.1-highspeed","MiniMax-M2.1","MiniMax-M2"],"Step":["stepfun-ai/step-5-preview"]};
+const xemFamilies=Object.keys(xemFamilyModels);
+const xemSampleModels=Object.values(xemFamilyModels).flat();
+const newXemDemo=()=>({view:'intro',model:xemSampleModels[0],draft:'',thread:[]});
+let xemDemo=newXemDemo();
+const xemIdeas=['给我一个轻松的晚间计划','讲个小龙的故事','接着讲'];
+function xemSampleReply(prompt){
+ if(/接着|然后|继续/.test(prompt)&&xemDemo.thread.some(turn=>/小龙|故事/.test(turn.q)))return '她挥动翅膀，星光落在窗台上，变成一朵小小的月亮花。';
+ if(/小龙|故事/.test(prompt))return '有只小龙把每晚的最后一道星光装进口袋。今晚，她要把它送给睡不着的小猫。';
+ if(/计划|晚上|晚间/.test(prompt))return '先收好桌上的小东西，再泡一杯热茶。睡前留十分钟，翻几页喜欢的书。';
+ return '这是独立文字对话的本地演示。可以试试「讲个小龙的故事」，再问「接着讲」。';
+}
+function renderXem(){
+ const x=xemDemo;
+ const top='<div class="between dotNav"><h1>xem API</h1><span class="cloudTag">'+icon('chat')+'本地模拟</span></div>';
+ const notice='<p class="cloudHint">第三方服务 ai.xem8k5.top · 本页未连接服务。请勿输入密码、密钥或私人内容。</p>';
+ const tag='<b class="cloudMini">xem API · 模拟</b>';
+ const row=(a,b)=>'<div class="row pair-buttons">'+a+b+'</div>';
+ if(x.view==='intro'||x.view==='check'){
+  const checked=x.view==='check';
+  watch.innerHTML=pet('focus','small')+tag+'<div class="watch-message">'+(checked?'仅说明检查方式，未联网':'真机需先在 iPhone 配置')+'</div>'+
+   btn('xemModels','示例模型','primary')+btn('tools','返回工具','watch-choice');
+  panel.innerHTML=top+
+   '<p>可选 GPT、Claude、DeepSeek、Kimi 等文字模型。真机通过 iPhone 发送到第三方网关，和主对话分开，不共享原来的密钥或聊天记录。</p>'+
+   '<div class="result xemInfo"><b>免密钥检查</b><p>'+(checked?'真机检查无需提供密钥。即使收到服务器响应，也需要另行验证模型访问权限。预览未发起检查，无法判断服务是否可用。':'先了解怎样检查服务，再选择一个本地模型示例。')+'</p></div>'+
+   '<p class="cloudHint">真机需在 iPhone 单独授权，才能获取账号可用的文字模型。此处只展示样例。</p>'+
+   bar(item('xemModels','model','查看示例模型','primary'),item(checked?'xemIntro':'xemCheck','activity',checked?'收起说明':'查看检查说明'))+notice;
+ }else{
+  const groups='<div class="xemGroups" role="group" aria-label="切换示例模型系列">'+xemFamilies.map((name,i)=>'<button data-do="xemFamily'+i+'" aria-pressed="'+xemFamilyModels[name].includes(x.model)+'">'+name+'</button>').join('')+'</div>';
+  const select='<label class="xemPick">示例模型<select id="xemModel">'+xemFamilies.map(name=>'<optgroup label="'+name+'">'+options(xemFamilyModels[name],x.model)+'</optgroup>').join('')+'</select></label>';
+  const shortModel='<span class="status-short xemModelName">'+esc(x.model)+'</span>';
+  if(x.view==='models'){
+   watch.innerHTML=pet('look','small')+tag+shortModel+row(btn('xemPrev','上一个'),btn('xemNext','下一个'))+btn('xemChat','试聊','primary');
+   panel.innerHTML=top+groups+select+'<p class="cloudHint">本地目录里的 '+xemSampleModels.length+' 个文字模型示例。网关名称来自第三方目录，未验证底层模型或账号权限。切换模型会清除这条示例会话。</p>'+
+    bar(item('xemChat','chat','开始模拟对话','primary'),item('xemIntro','activity','检查说明'))+notice;
+   $('#xemModel').onchange=e=>selectXem(e.target.value);
+  }else if(x.view==='review'){
+   watch.innerHTML=tag+shortModel+'<div class="watch-message cloudDraft" tabindex="0">'+esc(x.draft.trim())+'</div>'+
+    '<div class="watch-note">附前 '+x.thread.length+' 轮 · 第三方</div>'+row(btn('xemChat','修改'),btn('xemSend','模拟发送','primary'));
+   panel.innerHTML=top+'<div class="result"><b class="xemBrand">核对提问 · '+esc(x.model)+'</b><p class="codexSummary">'+esc(x.draft.trim())+'</p></div>'+
+    '<p class="cloudHint">真机将把提问和前 '+x.thread.length+' 轮对话发给第三方。对方可能收费并保留内容。这里仅使用本地预设回复。</p>'+
+    bar(item('xemSend','send','模拟发送','primary'),item('xemChat','keyboard','返回修改'))+notice;
+  }else{
+   const latest=x.thread.at(-1);
+   watch.innerHTML=tag+shortModel+'<div class="watch-message" id="xemWatchText" tabindex="0"></div>'+
+    row(btn('xemType','打字'),btn('xemIdea','填入示例'))+btn('xemReview','核对提问','primary cloudAccept');
+   panel.innerHTML=top+'<div class="between"><b class="xemBrand">'+esc(x.model)+'</b>'+btn('xemModels','更换模型','small-btn')+'</div>'+
+    '<div id="xemThread" role="log" aria-label="xem API 模拟对话">'+(latest?x.thread.map(turn=>'<div class="xemQuestion">'+esc(turn.q)+'</div><div class="xemAnswer"><small>预设回复</small>'+esc(turn.a)+'</div>').join(''):'<p>与主对话分开的本地示例。可以问我一个问题，或使用下方示例。</p>')+'</div>'+
+    '<div class="dotEditCard"><label for="xemText">文字消息<span id="xemCount" class="dotCount"></span></label><textarea maxlength="6000" id="xemText" placeholder="仅输入示例问题…" autocomplete="off" autocorrect="off" spellcheck="false" rows="2"></textarea></div>'+
+    bar(item('xemReview','list','核对提问','primary'),item('xemIdea','star','填入示例'),item('xemClear','retry','清空'))+notice;
+   const thread=$('#xemThread');thread.scrollTop=thread.scrollHeight;
+   const editor=$('#xemText');editor.value=x.draft;
+   editor.oninput=()=>{
+    x.draft=editor.value;
+    const count=cloudCount(x.draft),blocked=blockedCloudInput(x.draft);
+    $('#xemCount').textContent=blocked?'请移除凭据或特殊字符':count+' / 600';
+    $('#xemCount').style.color=blocked||count>600?'#ffb6bf':'';
+    const hint=$('#xemWatchText');
+    if(hint)hint.textContent=blocked?'请移除凭据或特殊字符':x.draft.trim()||latest?.a||'选择示例或输入问题';
+    $all('[data-do=xemReview]').forEach(button=>button.disabled=blocked||count>600||!x.draft.trim());
+   };
+   editor.oninput();
+  }
+ }
+ if(!phone){
+  watch.innerHTML=pet('sad','small')+tag+'<div class="watch-message">模拟 iPhone 离线</div>'+btn('phone','模拟重新连接','primary')+btn('tools','返回工具','watch-choice');
+ }
+}
+function selectXem(id){
+ if(!xemSampleModels.includes(id))return;
+ if(xemDemo.model!==id)xemDemo={...newXemDemo(),model:id,view:'models'};
+ show('xemHub');
+}
+function xemAction(key){
+ const x=xemDemo;
+ if(/^xemFamily[0-9]$/.test(key)){
+  const family=xemFamilies[Number(key.at(-1))];
+  if(family&&!xemFamilyModels[family].includes(x.model))selectXem(xemFamilyModels[family][0]);
+  return true
+ }
+ switch(key){
+ case 'xemHub':break;
+ case 'xemIntro':x.view='intro';break;
+ case 'xemCheck':x.view='check';break;
+ case 'xemModels':x.view='models';break;
+ case 'xemNext':case 'xemPrev':{
+  const i=xemSampleModels.indexOf(x.model)+(key==='xemNext'?1:-1);
+  selectXem(xemSampleModels[(i+xemSampleModels.length)%xemSampleModels.length]);return true
+ }
+ case 'xemChat':x.view='chat';break;
+ case 'xemType':$('#xemText')?.focus();return true;
+ case 'xemIdea':x.draft=xemIdeas[x.thread.length%xemIdeas.length];break;
+ case 'xemClear':x.draft='';x.thread=[];break;
+ case 'xemReview':
+  if(x.view==='chat'&&x.draft.trim()&&!blockedCloudInput(x.draft)&&cloudCount(x.draft)<=600)x.view='review';
+  break;
+ case 'xemSend':{
+  const q=x.draft.trim();
+  if(!q||blockedCloudInput(q)||cloudCount(q)>600||x.view!=='review')return true;
+  x.thread.push({q,a:xemSampleReply(q)});
+  x.thread=x.thread.slice(-6);x.draft='';x.view='chat';break
+ }
+ default:return false
+ }
+ show('xemHub');return true
+}
+
 const snippets=[
  {title:'雨天摄影',kind:'项目说明',desc:'周末想拍三张雨天照片，只有一部手机，希望每张都有不同颜色。',query:'继续做周末的摄影计划。',answer:'先拍一盏红色的尾灯，再找一把蓝伞。最后用水洼里的金色灯光收尾。',live:['摄影计划还差哪一张？','再拍一张水洼里的金色灯光，三色就齐啦。','discover','happy']},
  {title:'小龙故事',kind:'对话导出片段',desc:'小龙住在手表里。上一段，她捡到一颗迷路的星星，决定送它回家。',query:'接着上次的故事讲。',answer:'小龙把秒针当作小船，数到六十，轻轻一跃。星星终于落回熟悉的星座里。',live:['小龙怎么送星星回家？','她乘上秒针小船，数到六十，就飞到星空啦。','explore','smile']}
@@ -1645,6 +2222,7 @@ function projectPage(){
  '<div class="projectList">'+snippets.map((n,i)=>'<button data-do="pickSnippet'+i+'" aria-pressed="'+(chosenSnippet===i)+'">'+icon(i?'chat':'folder')+'<span><b>'+esc(n.title)+'</b><small>'+esc(n.kind)+'</small></span></button>').join('')+'</div>'+
  (chosenSnippet===1?snippetControls():'')+'<section class="result snippet"><div class="between"><b>片段预览</b><small>'+(selected?'已选用':'示例')+' · '+passage().length+' 字</small></div><p>'+esc(passage())+'</p></section>'+
  (selected?bar(item('continueProject','chat','接着聊','primary'),item('live','live','实时语音'),item('clearSnippet','retry','清除')):bar(item('useSnippet','check','使用这段示例','primary'),item('start','chat','返回对话')))+
+ bar(item('accountHub','cloud','云端与账号'),item('xemHub','chat','xem API'))+
  '<details class="dotInfo"><summary>ChatGPT 书签与片段有什么区别？</summary><p>书签仅用于打开指定的 GPT、项目或普通对话。若要在手表延续话题，可以在 iPhone 主动选择最多 2,000 字的项目说明或对话片段，用于普通对话和实时语音。原生 Dot 请点上方入口查看操作步骤。</p></details>';
 }
 function projectAction(key){
@@ -1772,7 +2350,8 @@ function renderLiveState(){
   container.dataset.state=mode;
   container.querySelector('.dotTransferLive').hidden=!live.latestUser;
   container.querySelector('.callStatus').textContent=liveHeading();
-  container.querySelector('.liveText').textContent=text;
+  const caption=container.querySelector('.liveText');
+  if (caption.textContent!==text) { caption.textContent=text;caption.scrollTop=0 }
   container.querySelector('.livePet').dataset.mood=mood;
   const prev=container.querySelector('.lastLine');
   if(prev)prev.textContent=live.paused?'对话已暂停':silent?'静音期间不模拟输入':state==='speaking'?'我　'+live.line[0]:
@@ -1975,7 +2554,7 @@ if('speechSynthesis' in window&&'SpeechSynthesisUtterance' in window){
 }
 function showStory(key){
  drawDock(key);
- const other=['connectivity','nativeDot','live','projects','images','imgReview','imgWait','imgResult','models','sound','webwaiting','health','handoff','macSample','tools','breath','done','gallery','webinfo'].includes(key);
+ const other=['xemHub','workouts','accountHub','relayHub','codexHub','connectivity','nativeDot','live','projects','images','imgReview','imgWait','imgResult','models','sound','webwaiting','health','handoff','macSample','tools','breath','done','gallery','webinfo'].includes(key);
  $('#conversation').hidden=other;panel.hidden=!other;
  phoneStatus();
  if(!other)renderHistory();
@@ -2003,17 +2582,20 @@ function showStory(key){
  case 'failed':
   watch.innerHTML=pet('sad','small')+'<b class="state">iPhone 离线</b>'+btn('reconnect','重新连接','primary')+btn('start','返回主屏');break;
  case 'tools':
-  watch.innerHTML='<b class="state">工具</b>'+row(btn('translate','中英互译'),btn('steps','拆成三步'))+tool('connectivity','连接检查')+row(btn('webinfo','联网查'),btn('dotTask','原生 Dot'))+row(btn('breath','呼吸练习','primary'),btn('gallery','动作图鉴'));
-  panel.innerHTML='<h1>选个小工具</h1><p>翻译和任务拆解使用预设示例。离线时，也可以和 TizzyQ 一起呼吸，看看她的 20 个动作。</p><div class="tool-actions">'+action('live','live','实时通话','livenow')+action('projects','folder','项目与对话')+action('dotTask','mail','原生 Dot')+action('connectivity','activity','连接检查')+action('translate','translate','中英互译')+action('steps','list','拆成三步')+action('webinfo','globe','联网查')+action('models','model','模型与记忆')+action('sound','sound','声音设置')+action('health','heart','健康摘要')+action('home','mac','Mac 遥控')+action('breath','breath','呼吸练习')+action('gallery','star','动作图鉴')+(localVoice?action('auto','speak','自动朗读 · '+(autoVoice?'开':'关')):'')+'</div>';
+  watch.innerHTML='<div class="toolLaunch"><b class="state">工具</b>'+btn('xemHub','xem API','cloudLink')+'</div>'+row(btn('translate','中英互译'),btn('steps','拆成三步'))+row(btn('connectivity','连接检查'),btn('codexHub','Codex 云端','cloudLink'))+row(btn('webinfo','联网查'),btn('dotTask','原生 Dot'))+row(btn('breath','呼吸练习','primary'),btn('gallery','动作图鉴'));
+  panel.innerHTML='<h1>选个小工具</h1><p>翻译和任务拆解使用预设示例。离线时，也可以和 TizzyQ 一起呼吸，看看她的 20 个动作。</p><div class="tool-actions">'+action('accountHub','cloud','云端与账号','livenow')+action('codexHub','folder','Codex 云端')+action('xemHub','chat','xem API')+action('live','live','实时通话')+action('projects','folder','项目与对话')+action('dotTask','mail','原生 Dot')+action('connectivity','activity','连接检查')+action('translate','translate','中英互译')+action('steps','list','拆成三步')+action('webinfo','globe','联网查')+action('models','model','模型与记忆')+action('sound','sound','声音设置')+action('health','heart','健康摘要')+action('home','mac','Mac 遥控')+action('breath','breath','呼吸练习')+action('gallery','star','动作图鉴')+(localVoice?action('auto','speak','自动朗读 · '+(autoVoice?'开':'关')):'')+'</div>';
   break;
  case 'webinfo':case 'webwaiting':renderWeb();break;
  case 'images':case 'imgReview':case 'imgWait':case 'imgResult':renderImages(key);break;
  case 'live':renderCall();break;
  case 'connectivity':checkConnection();break;
  case 'nativeDot':nativeDotPage();break;
+ case 'accountHub':case 'relayHub':case 'codexHub':renderCloud(key);break;
  case 'projects':projectPage();break;
  case 'models':renderModels();break;
  case 'sound':renderSound();break;
+ case 'xemHub':renderXem();break;
+ case 'workouts':renderWorkouts();break;
  case 'health':case 'handoff':case 'macSample':renderHealth(key);break;
  case 'gallery':
   watch.innerHTML=pet(moodList[moodIndex],'mood')+'<b class="state">'+moodNames[moodList[moodIndex]]+'</b>'+row(btn('prevMood','上一种'),btn('nextMood','下一种','primary'))+btn('tools','返回工具','watch-choice');
@@ -2051,7 +2633,7 @@ function storyAction(key){
   clearTimeout(pending);pending=null;
   if(key==='cancel'){input.value=lastQ;show('ask');return true}
  }
- if(connectionAction(key)||excerptAction(key)||nativeDotAction(key)||callAction(key)||projectAction(key)||imageAction(key))return true;
+ if(xemAction(key)||workoutAction(key)||cloudAction(key)||connectionAction(key)||excerptAction(key)||nativeDotAction(key)||callAction(key)||projectAction(key)||imageAction(key))return true;
  if(/^q\d$/.test(key)){sendQuestion(quickMap[Number(key.slice(1))][1]);return true}
  if(/^mood\d+$/.test(key)){moodIndex=Number(key.slice(4));show('gallery');return true}
  if(/^memory(8|16|32)$/.test(key)){const n=Number(key.slice(6));if(memory!==n){clearChat();webHistory=[];webDraft='';memory=n}show('models');return true}
@@ -2074,7 +2656,7 @@ function storyAction(key){
 }
 function extraAction(key){
  switch(key){
- case 'reset':checkStep=0;delayMs=650;excerptMode=0;excerptTurn=0;appliedExcerpt='';prepareTask('sample',dotSamples[0]);dotDraft='';dotView='guide';dotExample=0;activeSnippet=-1;chosenSnippet=0;resetImages();realtime=false;modelName='gpt-6-luna';memory=16;voiceName='Coral';voiceStyle='温柔';speed=1;webHistory=[];webDraft='';selected=new Set([0,1]);sampleAnswer='';clearChat();phone=true;autoVoice=false;petStep=0;moodIndex=1;show('start');break;
+ case 'reset':xemDemo=newXemDemo();workouts=freshWorkout();cloudDemo=freshCloudDemo();checkStep=0;delayMs=650;excerptMode=0;excerptTurn=0;appliedExcerpt='';prepareTask('sample',dotSamples[0]);dotDraft='';dotView='guide';dotExample=0;activeSnippet=-1;chosenSnippet=0;resetImages();realtime=false;modelName='gpt-6-luna';memory=16;voiceName='Coral';voiceStyle='温柔';speed=1;webHistory=[];webDraft='';selected=new Set([0,1]);sampleAnswer='';clearChat();phone=true;autoVoice=false;petStep=0;moodIndex=1;show('start');break;
  case 'clear':clearChat();show('start');break;
  case 'greet':show('greet');break;
  case 'ask':voiceQuestion=false;show('ask');input.focus({preventScroll:true});if(innerWidth<=730)input.scrollIntoView({block:'nearest'});break;
@@ -2086,6 +2668,8 @@ function extraAction(key){
  case 'reconnect':phone=true;phoneStatus();if(phase==='failed'&&lastQ)sendQuestion(lastQ,true);else show('ask');break;
  case 'phone':
   phone=!phone;phoneStatus();
+  if(!phone)cloudDemo.checked=false;
+  if(['xemHub','accountHub','relayHub','codexHub'].includes(phase)){show(phase);break}
   if(phase==='connectivity'){show('connectivity');break}
   if(phase==='nativeDot'){show('nativeDot');break}
   if(phase==='live'){show('live');break}
