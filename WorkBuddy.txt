@@ -1,14 +1,16 @@
-请在我的 2020 款 Intel MacBook Pro 上把 TizzyQ Dot 覆盖更新到 3.5.0 (9)。将 TizzyQ-Dot-3.5.zip 解压到独立目录，保留旧工程和本机修改。进入 TizzyQ-Dot-3.5，阅读先读我.html、README.md、Architecture.md、WorkBuddy.command、Support/Upgrade.sh。核对三个 Xcode 方案和 Update.command。
+请在我的 2020 款 Intel MacBook Pro 上把 TizzyQ Dot 从 3.5 覆盖更新到 3.6.0 (10)。将 TizzyQ-Dot-3.6.zip 解压到独立目录，保留旧工程和本机修改。进入 TizzyQ-Dot-3.6，阅读先读我.html、README.md、Architecture.md、WorkBuddy.command、Support/Upgrade.sh。核对三个 Xcode 方案和 Update.command。
 
 先运行 bash WorkBuddy.command --diagnose，报告实际 Xcode、SDK、已装版本、Mac 运行状态、iPhone 和手表配对、连接、开发者模式。必要时补跑 bash WorkBuddy.command --devices。我的 iPhone 和 Ultra 3 报告为 27.2.1，Ultra 3 构建号 24S132，Series 6 报告为 26.6（23U5040d）。请以设备报告为准。核对当前 Xcode 能否部署到目标系统。Xcode 看不到设备就检查数据线、信任和开发者模式，无法支持相应版本时请说明，不要改系统。
 
-只连接目标 iPhone。若能确定先前安装用的工程，且新目录没有 Personal.xcconfig，复制原配置，保留原团队和应用标识。让本人正常退出旧 Mac 版。运行 bash WorkBuddy.command --upgrade，核对旧版唯一匹配、签名团队、HealthKit 签名能力及描述文件、麦克风、语音识别和蓝牙说明。若标识或团队冲突，先保留原安装并查明原因。禁止卸载、换标识新装、跳过签名、静默关掉健康功能或强制退出。升级成功后检查 iPhone 版本和内嵌手表版本均为 3.5.0 (9)。再运行 bash WorkBuddy.command --mac，核实新 Mac 进程来自当前构建目录，打开「对话历史」和「健康日记」。双击 Update.command 会顺序执行上述两步，不需要重复运行。
+只连接目标 iPhone。若能确定先前安装用的工程，且新目录没有 Personal.xcconfig，复制原配置，保留原团队和应用标识。让本人正常退出旧 Mac 版。运行 bash WorkBuddy.command --upgrade，核对旧版唯一匹配、签名团队、HealthKit 签名能力及描述文件、麦克风、语音识别和蓝牙说明。若标识或团队冲突，先保留原安装并查明原因。禁止卸载、换标识新装、跳过签名、静默关掉健康功能或强制退出。升级成功后检查 iPhone 版本和内嵌手表版本均为 3.6.0 (10)。再运行 bash WorkBuddy.command --mac，核实新 Mac 进程来自当前构建目录，打开「对话历史」和「健康日记」。双击 Update.command 会顺序执行上述两步，不需要重复运行。
 
 请我在 iPhone 的 Watch App → 所有手表先选择并解锁 Series 6。等待配套 App 更新，运行 bash WorkBuddy.command --verify-s6。若尚未升级，检查手机 Watch App 中的安装状态，必要时用 bash WorkBuddy.command --repair-s6，再做 --verify-s6。然后请我切到 Ultra 3 并解锁，依次执行 bash WorkBuddy.command --verify-ultra3，按需 bash WorkBuddy.command --repair-ultra3 后复核。不要并行安装。退出码 7 表示未核实手表。必要时在 Xcode 用 TizzyQDotWatch 和同一团队运行到选中的实体表。
 
 每块表分别打开两端应用。iPhone 首页点手表状态 → 双向连接自检，检查版本和往返时间。手表点首页的 iPhone 状态或「工具 → 通话自检」。Mac 选择「仅测连接」，在 iPhone「连接 Mac」和手表「遥控」分别搜索，等本人核对六位码并允许。可点「连接自检」，不要控制鼠标或代授权辅助功能。测试结束后关闭接收。
 
 手机先到「模型和声音 → 语音自检」，只查看权限和输出设备。告知本人如何测试扬声器、麦克风与通话连接，自动化不要录音、接通、试听、提交模型请求或使用真实密钥。手机「健康 → 健康读取检查 → 检查所选项目」只做状态检查，禁止读取、写入或上传实际健康记录。检查「运动趋势与报告」和「运动记录」入口。若使用手动模式，告知我如何恢复 HealthKit 并重新签名。
+
+核对新增的 xem 语音助手。检查 .local-build/xem-voice.log 是否通过，核对两端的语音入口和权限说明。由我本人在 iPhone 的「xem API」保存专用令牌和模型，无需 OpenAI 密钥。指导我在手机点「xem API → 准备手表语音 → 检查并申请语音识别」，再在表上点「工具 → xem API → 检查 iPhone」。自动化请停在说明页，不点授权、「同意并开始」或任何发送按钮。提醒我实测时每轮停顿后会自动提交文字，第三方可能收费。表端仅用配对 iPhone 离线识别，手机发起时可单独允许 Apple 联网识别。请把本人尚未试过的连续追问、打断、暂停和朗读列为未验证。
 
 核对空白新对话、模型选择、语音字幕开关、打字、联网查、画图、原生 Dot、xem API、项目、云端与账号、Codex 入口。只打开 ChatGPT 网页的入口面板，不打开我的书签或阅读历史。指导我亲自在官方网页登录、保存对话地址、关闭后再次打开核对。不要把网页登录用作 API 授权。不要主动发送内容、改现有设置或创建云任务。
 

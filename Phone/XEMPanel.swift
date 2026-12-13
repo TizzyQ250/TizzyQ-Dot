@@ -60,7 +60,43 @@ final class XEMService: ObservableObject {
     }
     @Published private(set) var model = ""
     @Published private(set) var turns = [ChatTurn]()
-    @Published private(set) var busy = false
+    @Published private var requesting = false
+    @Published private var voiceOwner: UUID?
+    var busy: Bool { requesting || voiceOwner != nil }
+
+    // A spoken conversation is separate from the XEM text window. The
+    // revision is opaque and bound to this exact key and model.
+    func voiceRevision(for model: String) throws -> UUID {
+        let current = try account()
+        guard current.model == model else { throw AssistantIssue("已切换模型，请重新打开语音助手。") }
+        return current.revision
+    }
+
+    func reserveVoice(_ id: UUID, model: String, revision: UUID, watchEpoch: UUID?) throws {
+        guard !busy else { throw busyIssue }
+        guard try voiceRevision(for: model) == revision else {
+            throw AssistantIssue("xem 设置已改变，请重新检查模型。")
+        }
+        if let watchEpoch {
+            guard approval?.epoch == watchEpoch, approval?.revision == revision else {
+                throw AssistantIssue("请先在手表的「xem API」点「检查 iPhone」。")
+            }
+        }
+        voiceOwner = id
+    }
+
+    func releaseVoice(_ id: UUID) {
+        if voiceOwner == id { voiceOwner = nil }
+    }
+
+    func voiceAnswer(_ text: String, history: [ChatTurn], owner: UUID, revision: UUID) async throws -> ChatTurn {
+        try Task.checkCancellation()
+        let current = try account()
+        guard voiceOwner == owner, current.revision == revision else { throw unavailable }
+        let turn = try await answer(text, history: history, account: current, watch: false, spoken: true)
+        guard voiceOwner == owner, try account().revision == revision else { throw unavailable }
+        return turn
+    }
     private var approval: (epoch: UUID, revision: UUID)?
     private var watchJob: Task<String, Error>?
     private var consumed = [UUID]()
@@ -145,11 +181,14 @@ final class XEMService: ObservableObject {
                           options: .regularExpression) == nil else {
             throw AssistantIssue("请检查文字长度，移除密钥和登录凭据。必要时请清空本窗口对话。")
         }
+        guard value.range(of: #"(?i)(sk-[a-z0-9_-]{12,}|gh[oprsu]_[a-z0-9_]{12,}|github_pat_[a-z0-9_]{12,})"#, options: .regularExpression) == nil else {
+            throw AssistantIssue("内容疑似含有密钥，已停止发送。")
+        }
         return value
     }
 
-    private func answer(_ raw: String, history: [ChatTurn], account: XEMAccount, watch: Bool) async throws -> ChatTurn {
-        guard !busy else { throw busyIssue }
+    private func answer(_ raw: String, history: [ChatTurn], account: XEMAccount, watch: Bool, spoken: Bool = false) async throws -> ChatTurn {
+        guard !requesting, spoken == (voiceOwner != nil) else { throw busyIssue }
         let question = try safe(raw, limit: 600, account: account)
         let context = try history.suffix(6).map { turn in
             try ChatTurn(question: safe(turn.question, limit: 600, account: account),
@@ -157,8 +196,8 @@ final class XEMService: ObservableObject {
         }
         let outbound = ([question] + context.flatMap { [$0.question, $0.answer] }).joined(separator: "\n")
         guard try !PhoneBridge.containsOpenAIKey(outbound) else { throw AssistantIssue("请移除文字或历史中的密钥。") }
-        busy = true
-        defer { busy = false }
+        requesting = true
+        defer { requesting = false }
         let value: String
         if watch {
             let task = Task { [client] in
@@ -169,7 +208,7 @@ final class XEMService: ObservableObject {
             defer { watchJob = nil }
             value = try await task.value
         } else {
-            value = try await client.ask(key: account.token, model: account.model, question: question, history: context)
+            value = try await client.ask(key: account.token, model: account.model, question: question, history: context, spoken: spoken)
         }
         try Task.checkCancellation()
         guard try !PhoneBridge.containsOpenAIKey(value) else { throw AssistantIssue("回复包含受保护的信息，已拦截。") }
@@ -328,6 +367,8 @@ struct XEMPanel: View {
     @State private var note = ""
     @State private var request: Task<Void, Never>?
     @State private var dictating = false
+    @State private var voiceTarget: XEMVoiceTarget?
+    @State private var prepareWatch = false
     @State private var deleting = false
     @State private var clearing = false
     @FocusState private var editing: Bool
@@ -339,6 +380,7 @@ struct XEMPanel: View {
     }
 
     private var busy: Bool { request != nil || service.busy }
+    private var otherCall: Bool { bridge.watchCalling || bridge.xemWatchCalling }
     private var count: Int { draft.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count }
 
     var body: some View {
@@ -355,7 +397,7 @@ struct XEMPanel: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(16).modifier(DotGlass(radius: 22)).id(turn.id)
                         }
-                        if busy { ProgressView("正在处理…") }
+                        if busy && !bridge.xemWatchCalling { ProgressView("正在处理…") }
                         if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary).id("note") }
                     }
                     .padding()
@@ -386,11 +428,26 @@ struct XEMPanel: View {
             .confirmationDialog("清空 iPhone 的 xem 临时对话与草稿？", isPresented: $clearing, titleVisibility: .visible) {
                 Button("清空对话", role: .destructive) { service.clearChat(); draft = ""; note = "" }
             }
+            .sheet(item: $voiceTarget) { target in
+                XEMVoiceView(bridge: bridge, target: target)
+            }
+            .confirmationDialog("准备手表语音", isPresented: $prepareWatch, titleVisibility: .visible) {
+                Button("检查并申请语音识别", action: prepareWrist)
+                Button("取消", role: .cancel) {}
+            } message: {
+                Text("检查 iPhone 的普通话离线识别能力。首次使用会申请语音识别权限。本次检查不会开麦或联系第三方。")
+            }
             .sheet(isPresented: $dictating) { DotDictation(text: $draft) }
             .sheet(isPresented: $choosing) {
                 if let catalog { XEMModels(models: catalog.models, selection: $selection) }
             }
-            .onChange(of: bridge.watchCalling) { _, value in if value { dictating = false } }
+            .onChange(of: otherCall) { _, value in
+                if value {
+                    dictating = false
+                    prepareWatch = false
+                    voiceTarget = nil
+                }
+            }
             .onChange(of: phase) { _, value in if value == .background { stop() } }
             .onDisappear { if !choosing { stop() } }
         }
@@ -406,6 +463,7 @@ struct XEMPanel: View {
                 }
                 Spacer()
             }
+            if !service.model.isEmpty && !configuring { voiceActions }
             Text("这是第三方服务。请先核对隐私政策和价格。点发送会将问题和此窗口最近最多 6 轮对话交给该站，可能消耗账户额度。不会附加健康数据、项目或 OpenAI 对话。")
                 .font(.footnote).foregroundStyle(.secondary)
             Button {
@@ -425,6 +483,52 @@ struct XEMPanel: View {
             .onChange(of: configuring) { _, show in if !show { forgetDraftKey() } }
         }
         .padding(16).modifier(DotGlass(radius: 24))
+    }
+
+    private func prepareWrist() {
+        guard phase == .active, !otherCall else { return }
+        run {
+            try await XEMRecognition.authorize()
+            try Task.checkCancellation()
+            do { try XEMRecognition.check(allowNetwork: false) }
+            catch {
+                note = "手表需要在 iPhone 离线识别。\(AssistantIssue.userMessage(error)) 联网识别仅限从 iPhone 发起的语音助手。"
+                return
+            }
+            note = "手机支持普通话离线识别。请保持两端应用在前台，在手表「xem API」点「检查 iPhone」，再点「语音助手」。"
+        }
+    }
+
+    private var voiceActions: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button {
+                guard phase == .active, !busy, !otherCall else { return }
+                editing = false
+                voiceTarget = XEMVoiceTarget(model: service.model)
+            } label: {
+                HStack {
+                    Image(systemName: "waveform").font(.title3)
+                    Text("语音助手").font(.headline)
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+                }
+                .padding(.vertical, 6).padding(.horizontal, 4)
+            }
+            .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
+            .accessibilityHint("先查看传输方式并确认，再用当前模型进行独立的连续语音对话")
+            Text("普通话提问，停顿后自动发送。回答由系统朗读，无需另配 OpenAI 密钥。")
+                .font(.footnote).foregroundStyle(.secondary)
+            Button {
+                editing = false
+                prepareWatch = true
+            } label: {
+                Label("准备手表语音", systemImage: "applewatch")
+                    .font(.subheadline.weight(.medium))
+                    .frame(minHeight: 40)
+            }
+            .accessibilityHint("检查手机上的离线语音识别能力，不录音")
+        }
+        .disabled(busy || otherCall || phase != .active)
     }
 
     private var settings: some View {
@@ -485,7 +589,7 @@ struct XEMPanel: View {
                 .focused($editing).lineLimit(1...5).disabled(busy)
             HStack {
                 Button("听写", systemImage: "mic") { editing = false; dictating = true }
-                    .disabled(busy || bridge.watchCalling)
+                    .disabled(busy || otherCall)
                 Spacer()
                 Text("\(count) / 600").font(.caption).monospacedDigit()
                 Button("发送到 xem") {

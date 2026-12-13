@@ -119,7 +119,7 @@ struct XEMClient {
         return routes.keys.sorted()
     }
 
-    func ask(key: String, model: String, question: String, history: [ChatTurn]) async throws -> String {
+    func ask(key: String, model: String, question: String, history: [ChatTurn], spoken: Bool = false) async throws -> String {
         guard Self.isChatModel(model) else { throw XEMIssue("请选择 XEM 列出的文字对话模型。") }
         let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, text.unicodeScalars.count <= 600 else {
@@ -145,6 +145,14 @@ struct XEMClient {
             throw XEMIssue("此模型不在当前 XEM 账号的文字列表中，请重新检查模型。")
         }
         var body: [String: Any] = ["model": model, "stream": false]
+        let guidance = "请用适合朗读的自然短句回答，先说结论，通常控制在 160 字内。不要使用表格、Markdown 标记或朗读长链接。"
+        if spoken {
+            switch endpoint {
+            case .chat: messages.insert(["role": "system", "content": guidance], at: 0)
+            case .messages: body["system"] = guidance
+            case .responses: body["instructions"] = guidance
+            }
+        }
         switch endpoint {
         case .chat:
             body["messages"] = messages
@@ -162,6 +170,7 @@ struct XEMClient {
         guard let payload = try? JSONSerialization.data(withJSONObject: body) else {
             throw XEMIssue("暂时无法准备文字请求。")
         }
+        try Task.checkCancellation()
         let (_, bytes) = try await fetch(url: endpoint.url, key: key, body: payload, timeout: 35)
         let content: String, incomplete: Bool
         let invalid = XEMIssue("XEM 未返回可用的文字回答，请检查模型是否支持文字对话。")

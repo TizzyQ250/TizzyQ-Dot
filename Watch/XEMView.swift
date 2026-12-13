@@ -33,7 +33,7 @@ final class WatchXEMSession: ObservableObject {
     @Published private(set) var review: Request?
     @Published private(set) var busy: String?
     @Published private(set) var note = ""
-    private var revision = ""
+    private(set) var revision = ""
     private var operation: UUID?
     private var deadline: Task<Void, Never>?
 
@@ -163,6 +163,7 @@ struct WatchXEMView: View {
     @State private var askClear = false
     @State private var older = false
     @State private var followUp = false
+    @State private var voiceTarget: XEMVoiceTarget?
 
     private var input: Binding<String> {
         let id = session.editID
@@ -212,6 +213,7 @@ struct WatchXEMView: View {
             }
             .id(session.review?.requestId)
         }
+        .sheet(item: $voiceTarget) { target in XEMVoiceView(target: target) }
         .onDisappear { session.cancelReview() }
         .onChange(of: phase) { _, next in if next != .active { session.cancelReview() } }
     }
@@ -220,9 +222,21 @@ struct WatchXEMView: View {
         if !session.note.isEmpty {
             Text(verbatim: session.note).foregroundStyle(.orange)
         }
+        if !session.model.isEmpty {
+            Button {
+                guard phase == .active, session.busy == nil, session.review == nil else { return }
+                voiceTarget = XEMVoiceTarget(model: session.model, revision: session.revision)
+            } label: {
+                Label("语音助手", systemImage: "waveform")
+            }
+            .buttonStyle(PadButtonStyle(primary: true))
+            .accessibilityHint("确认后使用手表麦克风，由 iPhone 本机识别普通话")
+        }
         if !followUp, session.draft.isEmpty, let turn = session.history.last {
             Button("继续提问") { followUp = true }
                 .buttonStyle(PadButtonStyle(primary: true))
+            Button("检查 iPhone") { session.check() }
+                .buttonStyle(PadButtonStyle())
             exchange(turn)
             if session.history.count > 1 {
                 Button(older ? "收起" : "较早的对话") { older.toggle() }
@@ -240,7 +254,7 @@ struct WatchXEMView: View {
 
     @ViewBuilder private var composer: some View {
         if session.model.isEmpty {
-            Text("请解锁 iPhone，在「xem API」设置专用密钥和模型。检查只读取手机配置。")
+            Text("先在手机「xem API」选好模型。要用语音助手，请在手机点「准备手表语音」，再检查 iPhone。")
         }
         Button("检查 iPhone") { session.check() }
             .buttonStyle(PadButtonStyle())
@@ -258,7 +272,7 @@ struct WatchXEMView: View {
         if followUp && session.draft.isEmpty {
             Button("查看回答") { followUp = false }.buttonStyle(PadButtonStyle())
         }
-        Text("独立文字对话。只在手表内存中保留最近 6 轮，不读取其他对话或健康记录。")
+        Text("文字和语音各自保留最近 6 轮，不共享聊天记录或健康数据。")
             .foregroundStyle(Style.secondary)
     }
 

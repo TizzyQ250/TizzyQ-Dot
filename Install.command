@@ -9,7 +9,7 @@ if [[ ! -t 0 ]]; then
   exit 64
 fi
 cat <<'MENU'
-TizzyQ Dot 3.5
+TizzyQ Dot 3.6
 
   1  安装 iPhone 和手表应用
      先检查源码，再用 Xcode 自动签名。可能向 Apple 注册设备和应用标识。

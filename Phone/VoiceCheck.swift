@@ -86,7 +86,7 @@ struct VoiceCheck: View {
                     Label(speaker.current == nil ? "本机试音" : "停止试音",
                           systemImage: speaker.current == nil ? "speaker.wave.2.fill" : "stop.fill")
                 }
-                .disabled(bridge.watchCalling || phase != .active || microphone.checking)
+                .disabled(bridge.anyWatchCall || phase != .active || microphone.checking)
             } header: {
                 Text("本机音频")
             } footer: {
@@ -123,7 +123,7 @@ struct VoiceCheck: View {
                 microphone.cancel()
             }
         }
-        .onChange(of: bridge.watchCalling) { _, calling in if calling { stopTests() } }
+        .onChange(of: bridge.anyWatchCall) { _, calling in if calling { stopTests() } }
         .onChange(of: microphone.checking) { _, checking in if !checking { snapshot = Snapshot() } }
         .onChange(of: speaker.loading) { _, loading in if !loading { snapshot = Snapshot() } }
         .onDisappear { stopTests() }
@@ -144,11 +144,11 @@ struct VoiceCheck: View {
             Label(microphone.checking ? "停止检测" : "本机测麦克风",
                   systemImage: microphone.checking ? "stop.fill" : "mic")
         }
-        .disabled(bridge.watchCalling || phase != .active || speaker.current != nil)
+        .disabled(bridge.anyWatchCall || phase != .active || speaker.current != nil)
         .alert("要临时开启麦克风吗？", isPresented: $confirmMicrophone) {
             Button("取消", role: .cancel) {}
             Button("开始本机检测") {
-                guard phase == .active, !bridge.watchCalling, speaker.current == nil else { return }
+                guard phase == .active, !bridge.anyWatchCall, speaker.current == nil else { return }
                 microphone.start()
             }
         } message: {

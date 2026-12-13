@@ -140,7 +140,7 @@ private struct PhoneHome: View {
             thread
                 .background(DotSky())
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    if bridge.watchCalling { watchRelay }
+                    if bridge.anyWatchCall { watchRelay }
                     else if bridge.webInvitation { webInvitation }
                     else if !bridge.dotDraft.isEmpty { dotTaskNotice }
                 }
@@ -198,7 +198,7 @@ private struct PhoneHome: View {
                         }
                     }
                     .safeAreaInset(edge: .top, spacing: 0) {
-                        if bridge.watchCalling { watchRelay }
+                        if bridge.anyWatchCall { watchRelay }
                     }
                 }
                 .alert("暂时无法朗读", isPresented: $speaker.showError) {
@@ -214,7 +214,7 @@ private struct PhoneHome: View {
                 } message: { Text(dotIssue ?? "") }
                 .onChange(of: bridge.projectText) { _, _ in projectChanged() }
                 .onAppear { readHistory() }
-                .onChange(of: bridge.watchCalling) { _, relaying in
+                .onChange(of: bridge.anyWatchCall) { _, relaying in
                     if relaying {
                         autoRead = false
                         speaker.stop()
@@ -293,12 +293,15 @@ private struct PhoneHome: View {
         HStack(spacing: 10) {
             Image(systemName: "applewatch.radiowaves.left.and.right").foregroundStyle(.orange)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Apple Watch 实时通话中").font(.subheadline.bold())
-                Text("iPhone 正在转发音频给 OpenAI · 按量计费")
+                Text(bridge.xemWatchCalling ? "手表 · xem 语音助手" : "Apple Watch 实时通话中").font(.subheadline.bold())
+                Text(bridge.xemWatchCalling ? "iPhone 本机识别 · 文字发往选定的第三方模型" : "iPhone 正在转发音频给 OpenAI · 按量计费")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
-            Button("挂断", role: .destructive) { bridge.endWatchCall() }
+            Button("挂断", role: .destructive) {
+                if bridge.xemWatchCalling { bridge.endXEMWatchCall() }
+                else { bridge.endWatchCall() }
+            }
                 .buttonStyle(.bordered).fixedSize()
         }
         .padding(12)
@@ -412,7 +415,7 @@ private struct PhoneHome: View {
                     Label("连接 Mac", systemImage: "laptopcomputer")
                         .font(.subheadline.weight(.medium)).frame(minHeight: 34)
                 }
-                .buttonStyle(.bordered).disabled(bridge.watchCalling || pending != nil)
+                .buttonStyle(.bordered).disabled(bridge.anyWatchCall || pending != nil)
                 Spacer()
                 if !web {
                     Button { showShelf() } label: {
@@ -428,7 +431,7 @@ private struct PhoneHome: View {
                 HStack(spacing: 10) {
                     Image(systemName: "bubble.left.and.text.bubble.right.fill")
                     Text("xem API").font(.subheadline.bold())
-                    Text("独立对话 · 第三方").font(.caption).foregroundStyle(.secondary)
+                    Text("多模型对话 · 语音助手").font(.caption).foregroundStyle(.secondary)
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right").font(.footnote)
                 }
@@ -437,7 +440,7 @@ private struct PhoneHome: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint("检查本机连接，配置独立的 xem 密钥并选择对话模型")
+            .accessibilityHint("配置第三方模型并使用语音助手，无需 OpenAI 密钥")
             Picker("窗口", selection: Binding(get: { web }, set: switchWindow)) {
                 Text("对话").tag(false)
                 Text("联网查").tag(true)
@@ -569,7 +572,7 @@ private struct PhoneHome: View {
             if !turn.spokenAnswer.isEmpty {
                 SpeakerButton(speaker: speaker, bridge: bridge, id: turn.id,
                               text: turn.spokenAnswer, label: turn.answer.count > speechLimit ? "朗读前 \(speechLimit) 字" : "朗读")
-                    .disabled(pending != nil || bridge.watchCalling)
+                    .disabled(pending != nil || bridge.anyWatchCall)
             }
             if !web && !PromptRules.isWeb(turn.question) && turns.last?.id == turn.id {
                 Button { prepareDotTask(turn) } label: {
@@ -604,15 +607,15 @@ private struct PhoneHome: View {
                         .background(actionColor, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .disabled(pending != nil || bridge.watchCalling)
+                .disabled(pending != nil || bridge.anyWatchCall)
                 .accessibilityHint(ready ? "使用 OpenAI API 语音，按用量计费。原生 Dot 的声音在 ChatGPT 官方 App 中。" : "先添加 OpenAI 密钥，或点上方原生 Dot 查看官方通话入口")
                 Button { present(.dictation) } label: {
                     Label("听写", systemImage: "mic.fill").frame(minHeight: 44)
                 }
                 .accessibilityHint("先听写，然后编辑文字再发送")
-                .disabled(pending != nil || bridge.watchCalling)
+                .disabled(pending != nil || bridge.anyWatchCall)
                 Spacer(minLength: 0)
-                readControl.disabled(bridge.watchCalling)
+                readControl.disabled(bridge.anyWatchCall)
             }
             .font(.footnote.weight(.medium))
             .lineLimit(1)
@@ -811,7 +814,7 @@ private struct PhoneHome: View {
     }
 
     private func present(_ next: Panel) {
-        guard !bridge.watchCalling || (next != .live && next != .dictation && next != .mac) else { return }
+        guard !bridge.anyWatchCall || (next != .live && next != .dictation && next != .mac) else { return }
         speaker.stop()
         if next != .dictation { autoRead = false }
         editing = false
@@ -875,7 +878,7 @@ private struct PhoneHome: View {
                     chatTurns = recent
                     if project.isEmpty { remember(recent) }
                 }
-                if (autoRead || readOnce) && !bridge.watchCalling && panel != .nativeDot &&
+                if (autoRead || readOnce) && !bridge.anyWatchCall && panel != .nativeDot &&
                     phase == .active && !turn.spokenAnswer.isEmpty {
                     speaker.play(id: turn.id, text: turn.spokenAnswer, bridge: bridge)
                 }
@@ -1120,7 +1123,7 @@ private struct PhoneSettings: View {
             .onChange(of: newKey) { _, _ in cancelLookup() }
             .onChange(of: changed) { _, _ in speaker.stop(); stopProbe() }
             .onChange(of: silenceMS) { _, _ in stopProbe() }
-            .onChange(of: bridge.watchCalling) { _, active in if active { stopProbe() } }
+            .onChange(of: bridge.anyWatchCall) { _, active in if active { stopProbe() } }
             .onChange(of: phase) { _, next in
                 if next != .active { stopProbe() }
                 if next == .background { speaker.stop(); cancelLookup() }
@@ -1261,7 +1264,7 @@ private struct PhoneSettings: View {
                     if probe != nil { Spacer(); ProgressView() }
                 }
             }
-            .disabled(!savedKey || changed || bridge.watchCalling)
+            .disabled(!savedKey || changed || bridge.anyWatchCall)
             if let probeResult {
                 Text(probeResult).font(.footnote)
             }
@@ -1402,7 +1405,7 @@ private struct PhoneSettings: View {
     // creating a LiveRelay, microphone capture, project seed or response request.
     private func toggleProbe() {
         guard probe == nil else { stopProbe(); return }
-        guard savedKey, !changed, !bridge.watchCalling, phase == .active else { return }
+        guard savedKey, !changed, !bridge.anyWatchCall, phase == .active else { return }
         let test = VoiceProbe(LiveSocket())
         probe = test
         probeResult = nil
@@ -1606,7 +1609,7 @@ final class PhoneSpeaker: NSObject, ObservableObject, AVAudioPlayerDelegate, AVS
     }
 
     func play(id: UUID, text: String, bridge: PhoneBridge, localTest: Bool = false) {
-        guard !LiveAudio.occupied, !bridge.watchCalling, Self.source == nil || Self.source === self else { return }
+        guard !LiveAudio.occupied, !bridge.anyWatchCall, Self.source == nil || Self.source === self else { return }
         stop()
         Self.source = self
         current = id
@@ -1617,7 +1620,7 @@ final class PhoneSpeaker: NSObject, ObservableObject, AVAudioPlayerDelegate, AVS
                 if localTest { data = nil }
                 else { data = try await bridge.audio(for: String(text.prefix(bridge.realtime ? RealtimeVoice.limit : 260))) }
                 guard !Task.isCancelled else { return }
-                guard !bridge.watchCalling, !LiveAudio.occupied else { stop(); return }
+                guard !bridge.anyWatchCall, !LiveAudio.occupied else { stop(); return }
                 let session = AVAudioSession.sharedInstance()
                 try session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
                 try session.setActive(true)

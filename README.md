@@ -1,14 +1,16 @@
-# TizzyQ Dot 3.5.0
+# TizzyQ Dot 3.6.0 (10)
 
-解压 `TizzyQ-Dot-3.5.zip`，进入同名目录 `TizzyQ-Dot-3.5`，先打开「先读我.html」。压缩包包含 iPhone、Apple Watch 和 Mac 的私人 Xcode 工程，安装时由本机 Xcode 签名。交给 WorkBuddy 部署时，复制 `WorkBuddy.txt` 全文。只想看界面时打开 `Preview.html`，它使用本地示例回复，不会发起真实通话或访问你的账户。
+解压 `TizzyQ-Dot-3.6.zip`，进入同名目录 `TizzyQ-Dot-3.6`，先打开「先读我.html」。压缩包包含 iPhone、Apple Watch 和 Mac 的私人 Xcode 工程，安装时由本机 Xcode 签名。交给 WorkBuddy 部署时，复制 `WorkBuddy.txt` 全文。只想看界面时打开 `Preview.html`，它使用本地示例回复，不会发起真实通话或访问你的账户。
 
-## 从 3.4 覆盖升级
+**想用 Claude、DeepSeek 或 Kimi 语音对话？** 在手机「xem API」里保存一个可用的文字模型，打开「语音助手」。只需要该站的专用令牌，无需 OpenAI 密钥。可选模型以你的账号目录为准。
+
+## 从 3.5 覆盖升级
 
 先正常退出旧 Mac 版。保留原工程和签名配置，解锁并只连接目标 iPhone。运行 `bash WorkBuddy.command --diagnose` 检查 Xcode、SDK、设备与本机进程。双击 **Update.command**，顺序执行 `--upgrade` 和 `--mac`。请沿用原开发团队。如有原来的 `Personal.xcconfig`，将它放入新工程。如果没有，安装助手会尝试从手机上唯一匹配的旧应用识别原标识。找不到、标识不一致、存在多个目标或发现较新版时，覆盖流程会停止。不要先卸载或为升级随机更换前缀。系统是否允许原位更新由实际签名决定。
 
-脚本会核对签名、健康能力和装后版本。Mac 使用新工程目录的构建产物，旧工程目录保留。iPhone 内嵌手表包更新后，依次切换到每块表，在 Watch App 等待同步，按下文逐块复核。两端都升级到 3.5 后才能做双向自检。首次安装仍可用 Install.command。
+脚本会核对签名、健康能力和装后版本。Mac 使用新工程目录的构建产物，旧工程目录保留。iPhone 内嵌手表包更新后，依次切换到每块表，在 Watch App 等待同步，按下文逐块复核。双向自检应显示 3.6.0 (10)，两端更新后才能使用新版手表语音助手。首次安装仍可用 Install.command。
 
-## 3.5 常用入口
+## 3.6 常用入口
 
 - **ChatGPT 网页**。iPhone 左上角点「对话历史 → ChatGPT 网页」，也可从「云端与账号」打开。Mac 打开「对话历史 → ChatGPT 网页」。在官方页面登录，从网页侧栏继续已有对话。手表「工具 → 手机接续 GPT」只在配对 iPhone 的应用首页显示提示，点按后才会进入网页面板。
 - **下次继续**。保持使用同一浏览器和账号。登录过期需要本人重新认证。可保存一条普通对话、GPT 或项目网址作为默认入口，iPhone 与「项目」面板共用这个书签。请使用地址栏的链接，不要创建公开分享链接。应用内浏览器和 Safari 可能不共用会话，登录验证不顺时选「系统打开」或复制网址到 Safari 普通标签页。官方聊天、记忆与 API 对话分别管理。
@@ -33,19 +35,26 @@
 4. 手表使用同一入口前，先在解锁的 iPhone 打开 TizzyQ Dot。请求只包含当前问题与此设备独立窗口最近最多六轮文字，第三方可能存储和处理这些内容。不要在问题中粘贴凭据、健康资料或其他敏感信息。
 5. 普通对话选用兼容的 /v1/chat/completions。模型元数据只声明 Messages 或 Responses 时，分别使用 /v1/messages 或 /v1/responses。每次发送只调用一个生成接口。请求不跟随重定向，不使用 Cookie，不自动转发给其他服务。模型列表、配额和实际可用性取决于服务端。网络超时后请先核对站内用量。
 
+### 用选中的文字模型连续交谈
+
+- **手机发起**。在「xem API → 语音助手」核对模型，点「同意并开始」。按需允许语音识别和麦克风。普通话默认在手机本机识别，只有主动开启「本次允许 Apple 联网识别」后，声音才可能由 Apple 在线处理。
+- **手表发起**。在 iPhone 点「xem API → 准备手表语音 → 检查并申请语音识别」。保持两端应用在前台，在当前手表点「工具 → xem API → 检查 iPhone」，核对模型后点「语音助手 → 同意并开始」。麦克风在手表上，配对 iPhone 负责离线识别普通话。若手机缺少离线语言资源，可先在手机端使用联网识别或改用文字。
+- **连续追问**。停顿后自动发送识别完成的问题，不必逐轮点发送。系统朗读回答的前 260 字，读完继续听。点小龙或举手键打断，点「暂停」后可手动继续。每轮最多说 45 秒，单次最长 10 分钟。退到后台会挂断。切换模型前请先挂断。
+- **信息与用量**。手机将当前问题和本次语音会话最近最多 6 轮文字发给 ai.xem8k5.top，音频不交给该站。语音与普通聊天、健康、项目及 OpenAI 通话分开。第三方可能留存文字并计费，打断前已发出的请求也可能收费。请勿说出密码、密钥等敏感信息。
+
 ## GitHub 版本与同步
 
 原始 3.3.0 发布包对应标签 `v3.3.0`。后续在 `main` 开发。项目的目标是 [TizzyQ250/TizzyQ-Dot](https://github.com/TizzyQ250/TizzyQ-Dot) 私有仓库。GitHub 的普通 ZIP 下载不含 Git 历史。需要同步时，请用 Git 克隆项目，或通过配套 Git 备份还原工作副本。
 
 在安装了 GitHub CLI 的 Mac 上用自己的 GitHub 账号登录后，运行 `bash SyncGitHub.command --setup`。该命令只面向上面的账号和仓库，在仓库缺失时尝试新建私有仓库，核验后推送当前提交并为这个副本开启提交后同步。现有 Xcode 工程请保留，个人签名设置不要提交。
 
-- 每次在该副本的 `main` 上完成 Git 提交后，脚本会尝试推送并核对提交及三个发布标签。不会上传未提交的改动，也不会自动把文件添加到暂存区。
+- 每次在该副本的 `main` 上完成 Git 提交后，脚本会尝试推送并核对提交及本地发布标签。不会上传未提交的改动，也不会自动把文件添加到暂存区。
 - 只读检查用 `bash SyncGitHub.command --check`。断网后可以手动运行 `bash SyncGitHub.command --push`。其他副本不会因远端更新而自动变动，开始工作前可运行 `git pull --ff-only`。
 - 遇到远端分歧、权限不足或仓库公开时会停止同步，本地提交仍在。请先核对变更再整合，不要强制推送。
 - 要暂停同步，运行 `bash SyncGitHub.command --disable`。恢复用 `bash SyncGitHub.command --enable`。设置仅对当前 Git 副本生效。
 - 提交前检查差异。不要提交 API 密钥、签名证书、个人配置、健康数据或聊天导出文件。文件名过滤不能识别正文内的敏感内容。
 
-## 语音与原生 Dot 的三个入口
+## OpenAI 实时通话与原生 Dot
 
 - **免录音自检**。手表点「工具 → 通话自检」，手机端保持前台。这里显示配对请求的往返时间、手机前台状态、密钥配置和当前接话停顿。不会启用麦克风或发起付费 API 请求。密钥是否有效、额度和模型权限要等实际接通时才能确认。
 - **按自己的语速接话**。在 iPhone 的「模型和声音」选择「快速」420 毫秒、「自然」650 毫秒或「耐心」1,000 毫秒。选择立即保存在本机，从两端下次通话起生效。说话中间常需思考，建议用「耐心」。该时间用于判断是否说完，语音合成和网络还有额外耗时。
@@ -100,6 +109,8 @@ Series 6 用户提供的 23U5040d 对应 watchOS 26.6 beta 2。另有 Apple Watc
 | Phone/HealthPanel.swift、WorkoutLog.swift | 健康首页、运动记录及授权后补记训练 |
 | Phone/ActivityReportView.swift、Shared/ActivitySummary.swift | 分期统计、趋势图、文字导出和单次 GPT 解读 |
 | Phone/XEMPanel.swift、XEMClient.swift、Watch/XEMView.swift | 第三方对话、模型筛选和独立凭据 |
+| Shared/XEMVoiceCall.swift、XEMVoiceView.swift、XEMReader.swift | 多模型语音界面、轮流收听和系统朗读 |
+| Shared/XEMVoiceProtocol.swift、Phone/XEMRecognition.swift、XEMVoiceRelay.swift | 语音分片、普通话识别、独立临时上下文与模型转发 |
 | Phone/CloudPanel.swift、CodexRelay.swift、Watch/CloudView.swift | 账号入口及经过授权的云任务 |
 | Shared/HealthReport.swift、Mac/HealthDesk.swift | 当日数字汇总、JSON 校验导入、本机查看和独立的模型请求 |
 | Watch/PhoneLink.swift | 状态同步、只读重试、查询未完成的请求、分段音频和图片重组 |

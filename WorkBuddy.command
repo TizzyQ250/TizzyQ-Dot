@@ -1,5 +1,5 @@
 #!/bin/bash
-# TizzyQ Dot 3.5.0 · Noninteractive Mac entry point. Uses Apple's local Xcode tools.
+# TizzyQ Dot 3.6.0 · Noninteractive Mac entry point. Uses Apple's local Xcode tools.
 set -euo pipefail
 exec </dev/null
 umask 077
@@ -7,14 +7,14 @@ cd "$(dirname "$0")"
 root="$PWD"
 project="$root/TizzyQ Dot.xcodeproj"
 build="$root/.local-build"
-app_version="3.5.0"
-app_build="9"
+app_version="3.6.0"
+app_build="10"
 watch_kind=""
 
 usage() {
   cat <<'GUIDE'
 TizzyQ Dot · WorkBuddy 非交互入口
-在解压后的 TizzyQ-Dot-3.5 文件夹里选择一个命令。
+在解压后的 TizzyQ-Dot-3.6 文件夹里选择一个命令。
   bash WorkBuddy.command --devices  核对版本、配对和开发者模式，不签名或安装
   bash WorkBuddy.command --diagnose 核对 SDK、在线设备、已装 iPhone 版本、Mac 进程和本地签名包
   bash WorkBuddy.command --upgrade  仅覆盖唯一匹配的 iPhone 原版并验证已装版本，不卸载
@@ -226,6 +226,7 @@ verify_feature health Shared/HealthReport.swift Tests/HealthTests.swift
 verify_feature health-access Phone/HealthAccess.swift Tests/HealthAccessTests.swift
 verify_feature conversations Shared/Dialogue.swift Shared/ConversationHistory.swift Tests/ConversationTests.swift
 verify_feature xem Shared/Dialogue.swift Phone/XEMClient.swift Tests/XEMTests.swift
+verify_feature xem-voice Shared/Dialogue.swift Shared/WristCodec.swift Shared/XEMVoiceProtocol.swift Tests/XEMVoiceTests.swift
 verify_feature activity Shared/ActivitySummary.swift Tests/ActivityTests.swift
 verify_feature workouts Shared/WorkoutRules.swift Tests/WorkoutTests.swift
 verify_feature cloud Shared/Dialogue.swift Phone/ModelCatalog.swift Phone/Intelligence.swift Tests/CloudTests.swift

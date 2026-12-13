@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<title>TizzyQ Dot 3.5 · 双表体验</title>
+<title>TizzyQ Dot 3.6 · 双表体验</title>
 <style>
 *{box-sizing:border-box}
 :root{--mint:#63f2c2;--lilac:#c7b5ff;--slate:#241f33;color-scheme:dark}
@@ -949,7 +949,7 @@ body:has(#wearHelp[open]){overflow:hidden}
 #other .xemPick select{min-width:0;width:66%;text-overflow:ellipsis}
 @media(max-width:380px){.xemGroups button{font-size:12px}.xemGroups{gap:5px}}
 .scene:has(#modelLink[hidden]) #phone{margin-left:auto}
-.scene:has(#modelLink[hidden])::before{content:"第三方文字对话";font-size:13px;color:var(--ice)}
+.scene:has(#modelLink[hidden])::before{content:"第三方对话";font-size:13px;color:var(--ice)}
 @media(max-width:360px){.scene:has(#modelLink[hidden])::before{font-size:11px}}
 
 /* 3.5 · Conversation, local device tests and Mac pairing. */
@@ -1032,6 +1032,37 @@ body:has(#wearHelp[open]){overflow:hidden}
 #shelf .shelfActions .shelfAction{font-size:13px;padding:10px 3px}
 #shelf #threadList{overflow-y:auto;overscroll-behavior:contain;min-height:108px;scrollbar-width:thin;flex:1}
 @media(max-width:365px){#shelf{padding:16px 13px}#shelf .shelfActions .shelfAction{gap:4px;font-size:12px}}
+
+/* Local, model-specific voice conversation preview. */
+.calling .scene:has(#modelLink[hidden])::before{display:none}
+#other .xemVoiceHero{margin-top:16px;display:flex;align-items:center;gap:14px;padding:15px;border-radius:23px;background:linear-gradient(105deg,#78f1d61a,#c5acff24);box-shadow:var(--glass)}
+#other .xemVoiceHero .pet{width:55px;height:auto;flex:none}
+#other .xemVoiceHero>div:last-child{flex:1;min-width:0}
+#other .xemVoiceHero b{color:var(--mint);font-size:16px;overflow-wrap:anywhere}
+#other .xemVoiceHero small{display:block;color:#ded8f1;margin-top:4px;font-size:13px;line-height:1.45}
+#other .xemRules{display:grid;gap:9px;line-height:1.6;font-size:14px;color:#f0eefb;margin-top:15px}
+#other .xemRules div{display:flex;align-items:flex-start;gap:9px}
+#other .xemRules svg{flex:none;width:17px;height:17px;margin-top:3px;color:var(--mint)}
+#other .xemNetwork{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:14px;margin:16px 0 0;padding:10px 0 0;border-top:1px solid #fff2}
+#other .xemNetwork input{flex:none;margin:0}
+#other .xemModelCall{display:flex;justify-content:center;align-items:center;gap:12px;margin:10px 0 0;color:var(--mint);font-size:14px}
+#other .xemModelCall b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-weight:550}
+#other .xemModelCall small{flex:none;color:#d9d2f5;font-size:12px}
+#other .xemModelCall+.liveRoom .liveTitle{margin-top:12px}
+#other .xemModelCall+.liveRoom .soundOrbit{margin-block:14px 8px}
+#watchUI .xemVoiceInfo{font-size:4.25cqw;line-height:1.45;color:#efeaff}
+#watchUI .xemModelTag{font-size:3.9cqw;line-height:1.4;color:var(--mint);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#watchUI .xemModelTag~.soundOrbit{width:23cqw;height:23cqw}
+#watchUI .xemModelTag~.soundOrbit .livePet{height:20cqw}
+#watchUI .xemModelTag~.callKeys .cc{width:24cqw}
+@media(max-width:730px){
+ #other .xemModelCall{font-size:13px;margin-top:5px}
+ #other .xemModelCall+.liveRoom .liveTitle{margin-top:7px}
+ #other .xemModelCall+.liveRoom .soundOrbit{margin-block:8px}
+ #other .xemVoiceHero{padding:12px;gap:9px}
+ #other .xemVoiceHero .pet{width:44px}
+ #other .xemRules{font-size:13px}
+}
 </style>
 </head>
 <body class="story">
@@ -1064,7 +1095,7 @@ body:has(#wearHelp[open]){overflow:hidden}
 <header>
   <div class="logo">
     <svg width="30" height="32" viewBox="0 0 30 32" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 6V4q0-2 2-2h7q2 0 2 2v2M9 26v2q0 2 2 2h7q2 0 2-2v-2"/><rect x="4" y="6" width="21" height="20" rx="6"/><path d="M28 11v4M11 12l7.9 3.5-3.7 1.2-1.2 3.5z" stroke-linejoin="round"/></svg>
-    TizzyQ <span>Dot</span><small>3.5</small>
+    TizzyQ <span>Dot</span><small>3.6</small>
   </div>
   <div class="previewTools">
     <div id="sizePick" role="group" aria-label="切换模拟表款">
@@ -1142,7 +1173,7 @@ body:has(#wearHelp[open]){overflow:hidden}
   </div>
   <div class="helper" aria-live="polite"><h2 id="step"></h2><span id="tip"></span></div>
 </main>
-<footer><strong>本地模拟 · 不会联网、读取健康数据或连接设备</strong><span>Ultra 3 · Series 6　 /　 iPhone　 /　 MacBook</span><div id="download" hidden><a id="guide" href="./Install.html">安装指南　↗</a><a href="./TizzyQ-Dot.zip" download><svg width="19" height="19" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M10 2v10M6 8l4 4 4-4M3 13v4h14v-4"/></svg>下载 3.5 工程</a></div></footer>
+<footer><strong>本地模拟 · 不会联网、读取健康数据或连接设备</strong><span>Ultra 3 · Series 6　 /　 iPhone　 /　 MacBook</span><div id="download" hidden><a id="guide" href="./Install.html">安装指南　↗</a><a href="./TizzyQ-Dot.zip" download><svg width="19" height="19" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M10 2v10M6 8l4 4 4-4M3 13v4h14v-4"/></svg>下载 3.6 工程</a></div></footer>
 <script>
 'use strict';
 const $ = sel => document.querySelector(sel);
@@ -1424,11 +1455,12 @@ const moodList=Object.keys(moodNames);
 const input=$('#query'), historyBox=$('#history'), opt=$('#options'), panel=$('#other');
 const $all=selector=>document.querySelectorAll(selector);
 let phone=true, messages=[], pending=null, lastQ='', topic='', speaker=null, localVoice=null, autoVoice=false, modeTool='', moodIndex=1, petStep=0, breathTimer=0, breathStart=0, visitTimer=0, quickMap=[], nameTag='';
-const storyViews=['macLink','voiceCheck','xemHub','workouts','accountHub','relayHub','codexHub','connectivity','nativeDot','live','projects','images','imgReview','imgWait','imgResult','models','sound','webwaiting','health','handoff','macSample','start','ask','reply','wait','failed','tools','breath','done','gallery','greet','webinfo'];
+const storyViews=['macLink','voiceCheck','xemHub','xemCall','workouts','accountHub','relayHub','codexHub','connectivity','nativeDot','live','projects','images','imgReview','imgWait','imgResult','models','sound','webwaiting','health','handoff','macSample','start','ask','reply','wait','failed','tools','breath','done','gallery','greet','webinfo'];
 function changeView(key){
  clearTimeout(macTimer);if(macStage==='scan'||macStage==='pair')macStage='off';
  clearTimeout(checkTimer);
- if(phase==='live')stopLive();
+ if(phase==='live'||phase==='xemCall')stopLive();
+ if(key!=='xemHub'&&xemDemo.view==='voiceConsent'){xemDemo.view='chat';xemDemo.allowApple=false}
  const story=storyViews.includes(key);
  clearTimeout(webTimer);clearTimeout(voiceTimer);clearTimeout(illustrationTimer);voiceDemo=false;
  if(key!=='ask')voiceQuestion=false;
@@ -1439,7 +1471,7 @@ function changeView(key){
  document.body.classList.toggle('story',story);
  $('.backhome').hidden=key==='start'||key==='greet';
  $('#watchBack').hidden=key==='start'||key==='session'||key==='greet';
- $('#watchBack').dataset.do=key==='pair'||key==='scan'||key==='deny'?'home':key==='workouts'?'health':['done','breath','xemHub','accountHub','relayHub','codexHub'].includes(key)?'tools':['imgWait','imgReview','imgResult'].includes(key)?'images':'start';
+ $('#watchBack').dataset.do=key==='pair'||key==='scan'||key==='deny'?'home':key==='xemCall'?'xemChat':key==='workouts'?'health':['done','breath','xemHub','accountHub','relayHub','codexHub'].includes(key)?'tools':['imgWait','imgReview','imgResult'].includes(key)?'images':'start';
  if(story)mac.innerHTML='';
  if(key==='start'||key==='home'||key==='tools')modeTool='';
  if(!story)crown.disabled=key!=='session';else crown.disabled=true;
@@ -1751,10 +1783,10 @@ function audioTest(key){
 function drawDock(key){
  shelfOpen.hidden=!['start','greet','ask','reply','failed','wait'].includes(key);
  shelfOpen.disabled=key==='wait';
- $('#modelLink').hidden=key==='xemHub';
+ $('#modelLink').hidden=['xemHub','xemCall'].includes(key);
  $('#dotEntry').hidden=!['start','greet','reply','ask','failed'].includes(key);
  $('#dotEntry').innerHTML=icon('mail')+'原生 Dot';
- const tab=['macLink','xemHub','accountHub','relayHub','codexHub','projects','nativeDot','connectivity'].includes(key)?'tools':imageViews.includes(key)?'images':['webinfo','webwaiting'].includes(key)?'webinfo':['voiceCheck','sound'].includes(key)?'sound':['workouts','health','handoff','macSample'].includes(key)?'health':['gallery','tools','breath','done'].includes(key)?'tools':'start';
+ const tab=['macLink','xemHub','xemCall','accountHub','relayHub','codexHub','projects','nativeDot','connectivity'].includes(key)?'tools':imageViews.includes(key)?'images':['webinfo','webwaiting'].includes(key)?'webinfo':['voiceCheck','sound'].includes(key)?'sound':['workouts','health','handoff','macSample'].includes(key)?'health':['gallery','tools','breath','done'].includes(key)?'tools':'start';
  dock.querySelectorAll('button').forEach(button=>button.setAttribute('aria-current',String(button.dataset.do===tab&&key!=='models')));
  $('#modelLink').innerHTML=icon('model')+'<span>'+esc(displayModel())+'</span>'+icon('down');
  $('#modelLink').setAttribute('aria-label','模型与记忆 · '+displayModel());
@@ -2453,7 +2485,7 @@ function cloudAction(key){
 const xemFamilyModels={"GPT":["gpt-6.3-astra","gpt-6.2-sol","gpt-6.2-astra","gpt-6.1-terra","gpt-6.1-sol","gpt-6-sol","gpt-6-astra","gpt-5.6-terra","gpt-5.6-sol"],"Claude":["claude-sonnet-5.5","claude-sonnet-5-5","claude-sonnet-5","claude-sonnet-4-6","claude-sonnet-4-5-20250929","claude-sonnet-4-5","claude-sonnet-4","claude-opus-5.5","claude-opus-5-thinking","claude-opus-5-5","claude-opus-5","claude-opus-4-8","claude-opus-4-7","claude-opus-4-6","claude-opus-4-5","claude-haiku-5.5","claude-haiku-5-5","claude-haiku-4-5-20251001","claude-haiku-4-5","claude-fable-5-2","claude-fable-5-1","claude-fable-5"],"DeepSeek":["global:deepseek-v4.1-flash-sg","deepseek-v4.1-flash-1017-cyber","deepseek-v4.1-flash-1017","deepseek-v4.1-flash","deepseek-v4-pro"],"Kimi":["moonshotai/kimi-k3.1-pro","kimi-k3.1-pro-highspeed","kimi-k3.1-pro","kimi-k3"],"Gemini":["gemini-4-neon-high","gemini-4-neon-c","gemini-4-neon","gemini-4-hydrogen-high","gemini-4-hydrogen-c","gemini-4-hydrogen","gemini-4-carbon-high","gemini-4-carbon-c","gemini-4-carbon","gemini-4-argon-c","gemini-3.8-flash-c","gemini-3.8-flash","gemini-3.6-flash-c","gemini-3.5-flash-lite-c","gemini-3.5-flash-lite","gemini-3.1-pro-preview-c","gemini-3.1-pro-preview","gemini-3.1-flash-lite-c","gemini-3.1-flash-lite","gemini-3-flash-preview","gemini-3-flash-c","gemini-3-flash"],"GLM":["z-ai/glm-5.3-flash","glm-5.4","glm-5.3-prime","glm-5.3-flashx","glm-5.3-flash","glm-5.3"],"Grok":["grok-4.7","grok-4.6","grok-4.5"],"MiniMax":["minimaxai/minimax-m3.1-flash","MiniMax-M4","MiniMax-M3.1-Flash","MiniMax-M3","MiniMax-M2.7-highspeed","MiniMax-M2.7","MiniMax-M2.5-highspeed","MiniMax-M2.5","MiniMax-M2.1-highspeed","MiniMax-M2.1","MiniMax-M2"],"Step":["stepfun-ai/step-5-preview"]};
 const xemFamilies=Object.keys(xemFamilyModels);
 const xemSampleModels=Object.values(xemFamilyModels).flat();
-const newXemDemo=()=>({view:'intro',model:xemSampleModels[0],draft:'',thread:[]});
+const newXemDemo=()=>({view:'intro',model:xemSampleModels[0],draft:'',thread:[],watchReady:false,allowApple:false});
 let xemDemo=newXemDemo();
 const xemIdeas=['给我一个轻松的晚间计划','讲个小龙的故事','接着讲'];
 function xemSampleReply(prompt){
@@ -2473,7 +2505,7 @@ function renderXem(){
   watch.innerHTML=pet('focus','small')+tag+'<div class="watch-message">'+(checked?'仅说明检查方式，未联网':'真机需先在 iPhone 配置')+'</div>'+
    btn('xemModels','示例模型','primary')+btn('tools','返回工具','watch-choice');
   panel.innerHTML=top+
-   '<p>可选 GPT、Claude、DeepSeek、Kimi 等文字模型。真机通过 iPhone 发送到第三方网关，和主对话分开，不共享原来的密钥或聊天记录。</p>'+
+   '<p>选用 Claude、DeepSeek、Kimi 等文字模型，也可以连续用语音交流。只需在 iPhone 配置第三方网关，和主对话分开。</p>'+
    '<div class="result xemInfo"><b>免密钥检查</b><p>'+(checked?'真机检查无需提供密钥。即使收到服务器响应，也需要另行验证模型访问权限。预览未发起检查，无法判断服务是否可用。':'先了解怎样检查服务，再选择一个本地模型示例。')+'</p></div>'+
    '<p class="cloudHint">真机需在 iPhone 单独授权，才能获取账号可用的文字模型。此处只展示样例。</p>'+
    bar(item('xemModels','model','查看示例模型','primary'),item(checked?'xemIntro':'xemCheck','activity',checked?'收起说明':'查看检查说明'))+notice;
@@ -2481,10 +2513,23 @@ function renderXem(){
   const groups='<div class="xemGroups" role="group" aria-label="切换示例模型系列">'+xemFamilies.map((name,i)=>'<button data-do="xemFamily'+i+'" aria-pressed="'+xemFamilyModels[name].includes(x.model)+'">'+name+'</button>').join('')+'</div>';
   const select='<label class="xemPick">示例模型<select id="xemModel">'+xemFamilies.map(name=>'<optgroup label="'+name+'">'+options(xemFamilyModels[name],x.model)+'</optgroup>').join('')+'</select></label>';
   const shortModel='<span class="status-short xemModelName">'+esc(x.model)+'</span>';
-  if(x.view==='models'){
-   watch.innerHTML=pet('look','small')+tag+shortModel+row(btn('xemPrev','上一个'),btn('xemNext','下一个'))+btn('xemChat','试聊','primary');
+  if(x.view==='voiceConsent'){
+   watch.innerHTML=tag+shortModel+'<div class="xemVoiceInfo">iPhone 本机识别。停顿后自动发送文字与本次最近 6 轮，第三方可能收费。</div>'+
+    btn('xemVoiceWatch','同意并开始','primary cloudAccept')+btn('xemChat','暂不开始','watch-choice');
+   panel.innerHTML='<div class="between dotNav"><h1>语音助手</h1><span class="cloudTag">'+icon('live')+'本地模拟</span></div>'+
+    '<div class="xemVoiceHero">'+pet('wave')+'<div><b>'+esc(x.model)+'</b><small>第三方 · ai.xem8k5.top<br>系统朗读后自动继续听</small></div></div>'+
+    '<div class="xemRules"><div>'+icon('mic')+'真机用 Apple 普通话识别。默认在 iPhone 本机处理，手表通话需保持手机应用在前台。</div>'+
+    '<div>'+icon('send')+'说完停顿后，自动把文字和本次最近最多 6 轮交给所选模型。第三方可能收费并保留文字，不接收录音。</div>'+
+    '<div>'+icon('chat')+'本次语音和普通对话分开。点 TizzyQ 可打断，挂断后清空语音上下文。</div></div>'+
+    '<label class="xemNetwork" for="xemApple">本次允许 Apple 联网识别<input type="checkbox" id="xemApple" '+(x.allowApple?'checked':'')+'></label>'+
+    '<p class="cloudHint" id="xemAppleInfo">'+xemAppleHint()+'</p>'+
+    bar(item('xemVoicePhone','live','同意并开始','primary'),item('xemChat','stop','暂不开始'))+
+    '<p class="cloudHint">预览只演示预设字幕，不会录音、联网或计费。</p>';
+   $('#xemApple').onchange=e=>{x.allowApple=e.target.checked;$('#xemAppleInfo').textContent=xemAppleHint()};
+  }else if(x.view==='models'){
+   watch.innerHTML=pet('look','small')+tag+shortModel+row(btn('xemPrev','上一个'),btn('xemNext','下一个'))+row(btn('xemChat','试聊','primary'),btn('xemVoice','语音助手','cloudLink'));
    panel.innerHTML=top+groups+select+'<p class="cloudHint">本地目录里的 '+xemSampleModels.length+' 个文字模型示例。网关名称来自第三方目录，未验证底层模型或账号权限。切换模型会清除这条示例会话。</p>'+
-    bar(item('xemChat','chat','开始模拟对话','primary'),item('xemIntro','activity','检查说明'))+notice;
+    bar(item('xemChat','chat','开始模拟对话','primary'),item('xemVoice','live','语音助手'),item('xemIntro','activity','检查说明'))+notice;
    $('#xemModel').onchange=e=>selectXem(e.target.value);
   }else if(x.view==='review'){
    watch.innerHTML=tag+shortModel+'<div class="watch-message cloudDraft" tabindex="0">'+esc(x.draft.trim())+'</div>'+
@@ -2495,8 +2540,10 @@ function renderXem(){
   }else{
    const latest=x.thread.at(-1);
    watch.innerHTML=tag+shortModel+'<div class="watch-message" id="xemWatchText" tabindex="0"></div>'+
-    row(btn('xemType','打字'),btn('xemIdea','填入示例'))+btn('xemReview','核对提问','primary cloudAccept');
+    row(btn('xemType','打字'),btn('xemIdea','填入示例'))+row(btn('xemReview','核对提问','primary'),btn('xemVoice','语音助手','cloudLink'));
    panel.innerHTML=top+'<div class="between"><b class="xemBrand">'+esc(x.model)+'</b>'+btn('xemModels','更换模型','small-btn')+'</div>'+
+    bar(item('xemVoice','live','语音助手','primary'),item('xemWatchReady','wrist',x.watchReady?'已模拟准备':'准备手表语音'))+
+    (x.watchReady?'<p class="cloudHint" role="status">已模拟准备。真机需在 iPhone 授权语音识别并检查普通话离线资源，手表上再点「语音助手」。</p>':'')+
     '<div id="xemThread" role="log" aria-label="xem API 模拟对话">'+(latest?x.thread.map(turn=>'<div class="xemQuestion">'+esc(turn.q)+'</div><div class="xemAnswer"><small>预设回复</small>'+esc(turn.a)+'</div>').join(''):'<p>与主对话分开的本地示例。可以问我一个问题，或使用下方示例。</p>')+'</div>'+
     '<div class="dotEditCard"><label for="xemText">文字消息<span id="xemCount" class="dotCount"></span></label><textarea maxlength="6000" id="xemText" placeholder="仅输入示例问题…" autocomplete="off" autocorrect="off" spellcheck="false" rows="2"></textarea></div>'+
     bar(item('xemReview','list','核对提问','primary'),item('xemIdea','star','填入示例'),item('xemClear','retry','清空'))+notice;
@@ -2517,6 +2564,9 @@ function renderXem(){
  if(!phone){
   watch.innerHTML=pet('sad','small')+tag+'<div class="watch-message">模拟 iPhone 离线</div>'+btn('phone','模拟重新连接','primary')+btn('tools','返回工具','watch-choice');
  }
+}
+function xemAppleHint(){
+ return xemDemo.allowApple?'仅限手机端。真机识别时，音频可能发给 Apple。手表仍通过手机本机识别。':'语音默认由 iPhone 本机识别。使用手表前，请在手机上点「准备手表语音」。'
 }
 function selectXem(id){
  if(!xemSampleModels.includes(id))return;
@@ -2539,7 +2589,18 @@ function xemAction(key){
   const i=xemSampleModels.indexOf(x.model)+(key==='xemNext'?1:-1);
   selectXem(xemSampleModels[(i+xemSampleModels.length)%xemSampleModels.length]);return true
  }
- case 'xemChat':x.view='chat';break;
+ case 'xemChat':x.view='chat';x.allowApple=false;break;
+ case 'xemVoice':
+  if(!['models','chat'].includes(x.view))return true;
+  x.view='voiceConsent';x.allowApple=false;break;
+ case 'xemWatchReady':x.watchReady=true;break;
+ case 'xemVoicePhone':case 'xemVoiceWatch':
+  if(x.view!=='voiceConsent'||!xemSampleModels.includes(x.model))return true;
+  if(key==='xemVoiceWatch'&&!phone)return true;
+  x.view='chat';
+  launchXem={model:x.model,watch:key==='xemVoiceWatch',network:key==='xemVoicePhone'&&x.allowApple};
+  x.allowApple=false;
+  show('xemCall');return true;
  case 'xemType':$('#xemText')?.focus();return true;
  case 'xemIdea':x.draft=xemIdeas[x.thread.length%xemIdeas.length];break;
  case 'xemClear':x.draft='';x.thread=[];break;
@@ -2601,7 +2662,19 @@ const liveCuts=[
  ['先停一下，讲个笑话吧。','小龙为什么喜欢手表？因为总能准点起飞！','giggle','happy'],
  ['换个话题，跟我打个招呼。','嗨，我是 TizzyQ。看，我在向你挥手！','wave','happy']
 ];
-let liveTimer=0,live=null;
+const xemStory=[
+ ['我有半小时，去哪儿散散心？','去河边走走吧。沿途看看有没有蓝色的小花。','look','wave'],
+ ['河边有点远，还有别的选择吗？','那就绕小区走一圈，顺便找一朵蓝色的花。','explore','smile'],
+ ['找到啦！我想拍张照片。','蹲低一点，让光从花瓣背后透过来。','discover','nod'],
+ ['能帮这张照片起个名字吗？','叫「口袋里的海」吧，一朵小花也装得下蓝天。','happy','smile'],
+ ['哈哈，有点浪漫。','那我就把这朵花写进今天的小龙日记里。','giggle','happy'],
+ ['今天就聊到这里吧。','好呀，记得带上这片小小的海。','gratitude','wave']
+];
+const xemInterrupt=[
+ ['等等，只说一句。','抬头看看云，给自己一分钟。','nod','look'],
+ ['打住，换个话题。','好！你想听小龙环游月亮的故事吗？','explore','smile']
+];
+let liveTimer=0,live=null,launchXem=null;
 const clockText=ms=>[Math.floor(ms/60000),Math.floor(ms%60000/1000)].map(n=>String(n).padStart(2,'0')).join(':');
 
 let localReadout=null;
@@ -2628,17 +2701,19 @@ function speakLine(){
  localReadout=utterance;
  window.speechSynthesis.speak(utterance)
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelReadout()});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){cancelReadout();if(phase==='xemCall')show('xemHub')}
+});
 
 function stopLive(){
  cancelReadout();clearInterval(liveTimer);liveTimer=0;live=null;
  document.body.classList.remove('calling');
 }
-function liveControls(wrist){
+function liveControls(wrist,xem){
  const action=(key,i,label,c)=>'<button class="callAct '+c+'" data-do="'+key+'" title="'+label+'" aria-label="'+label+'">'+icon(i)+'<span>'+label+'</span></button>';
  return '<div class="callKeys '+(wrist?'wristKeys':'deskKeys')+'">'+
- action('callMute','mic','静音','cm')+action('callPause','pause','暂停','cp')+
- action('callCut','stopHand','打断','cc')+action('callEnd','hanging','结束','ce')+'</div>'
+ (xem?'':action('callMute','mic','静音','cm'))+action('callPause','pause','暂停','cp')+
+ action('callCut','stopHand','打断','cc')+action('callEnd','hanging',xem?'挂断':'结束','ce')+'</div>'
 }
 function liveBars(n){
  return '<div aria-hidden="true" class="liveBars">'+Array.from({length:n},(_,i)=>{
@@ -2646,27 +2721,32 @@ function liveBars(n){
   return '<i style="--h:'+Math.round(h)+'%;--d:-'+(Math.sin(i*11.33)+1).toFixed(2)+'s;--beat:'+(0.38+0.15*Math.cos(i)).toFixed(2)+'s"></i>'
  }).join('')+'</div>'
 }
-function liveStage(wrist){
+function liveStage(wrist,xem){
  return '<div class="'+(wrist?'liveWrist':'liveRoom')+'">'+
+ (xem&&wrist?'<div class="xemModelTag">xem · '+esc(xem.model)+'</div>':'')+
  '<div class="liveTitle"><span class="liveTag"><i></i><span class="callStatus">正在连接</span></span><span class="callTimer">00:00</span></div>'+
  '<button aria-label="轻触 TizzyQ 打断回答" title="轻触 TizzyQ 打断回答" data-do="callCut" class="soundOrbit"><i></i><i></i><i></i>'+pet('wave','livePet')+'</button>'+
  liveBars(wrist?31:47)+
  (wrist?'':'<div class="lastLine"></div>')+
  '<div class="liveText" aria-live="polite">准备模拟对话…</div>'+
- liveControls(wrist)+'<button hidden class="dotTransferLive" data-do="speechTask" aria-label="挂断并写给 Dot" title="交给原生 Dot">'+icon('mail')+'挂断并写给 Dot</button></div>'
+ liveControls(wrist,xem)+(xem?'':'<button hidden class="dotTransferLive" data-do="speechTask" aria-label="挂断并写给 Dot" title="交给原生 Dot">'+icon('mail')+'挂断并写给 Dot</button>')+'</div>'
 }
 function renderCall(){
  stopLive();
- if(!phone){
+ const xem=phase==='xemCall'?launchXem:null;
+ launchXem=null;
+ if(phase==='xemCall'&&!xem){show('xemHub');return}
+ if(!phone&&!xem){
   watch.innerHTML=pet('sad','mood')+'<b class="state">iPhone 离线</b>'+btn('phone','重新连接','primary')+btn('start','返回');
   panel.innerHTML='<h1>需要连接 iPhone</h1><p>真机通过配对的 iPhone 连接语音服务。点一下开关，模拟重新连接。</p>'+bar(item('phone','retry','连接 iPhone','primary'),item('start','chat','返回对话'));return
  }
  document.body.classList.add('calling');
- watch.innerHTML=liveStage(true);
- panel.innerHTML='<div class="callTop"><span>'+icon('live')+'实时语音</span><small>本地模拟</small><button id="callRead" aria-pressed="false" data-do="callRead" hidden>本机朗读</button></div>'+liveStage(false)+
- '<div class="callHint">轻点角色或「打断」插话。字幕自动轮播，未录音、联网或计费。</div>';
- const script=activeSnippet<0?liveScript:[snippets[activeSnippet].live,...liveScript];
- live={phase:'connecting',latestUser:'',script,index:0,line:script[0],elapsed:0,position:0,muted:false,paused:false,last:performance.now(),previous:'',cuts:0,barge:false};
+ watch.innerHTML=phone?liveStage(true,xem):pet('sad','small')+'<b class="state">iPhone 离线</b><div class="watch-message">正在模拟手机独立通话</div>';
+ panel.innerHTML='<div class="callTop"><span>'+icon('live')+(xem?'语音助手':'实时语音')+'</span><small>本地模拟</small><button id="callRead" aria-pressed="false" data-do="callRead" hidden>本机朗读</button></div>'+
+ (xem?'<div class="xemModelCall"><b title="'+esc(xem.model)+'">xem · '+esc(xem.model)+'</b><small id="voiceDepth"></small></div>':'')+liveStage(false,xem)+
+ '<div class="callHint">'+(xem?(xem.watch?'手表 · iPhone 本机识别':xem.network?'iPhone · 允许 Apple 联网识别':'iPhone · 本机识别')+'<br>轻点角色可打断。示例未录音、联网或计费。':'轻点角色或「打断」插话。字幕自动轮播，未录音、联网或计费。')+'</div>';
+ const script=xem?xemStory:activeSnippet<0?liveScript:[snippets[activeSnippet].live,...liveScript];
+ live={xem,context:[],phase:'connecting',latestUser:'',script,index:0,line:script[0],elapsed:0,position:0,muted:false,paused:false,last:performance.now(),previous:'',cuts:0,barge:false};
  showReadoutControl();renderLiveState();liveTimer=setInterval(advanceLive,100);
 }
 function liveHeading(){
@@ -2680,10 +2760,12 @@ function renderLiveState(){
  const state=live.phase;
  const silent=live.muted&&['listening','hearing'].includes(state);
  const frozen=live.paused||silent;
- if(state==='hearing'&&!frozen&&myTranscript)live.latestUser=live.line[0];
+ const captions=!!live.xem||myTranscript;
+ if(live.xem)$('#voiceDepth').textContent='上下文 '+live.context.length+' / 6 轮';
+ if(state==='hearing'&&!frozen&&myTranscript&&!live.xem)live.latestUser=live.line[0];
  const mode=live.paused?'paused':silent?'muted':state;
  const text=live.paused?'轻点继续，接着刚才聊。':silent?'取消静音后，继续模拟对话。':
- state==='speaking'?live.line[1]:state==='hearing'?(myTranscript?live.line[0]:'正在聆听 · 我的字幕已关闭'):
+ state==='speaking'?live.line[1]:state==='hearing'?(captions?live.line[0]:'正在聆听 · 我的字幕已关闭'):
  state==='connecting'?'准备模拟对话…':state==='thinking'?'让我想想…':'轮到你了。';
  const mood=frozen?'idle':state==='speaking'?live.line[2]:state==='hearing'?'wonder':state==='thinking'?'focus':state==='listening'?'nod':'wave';
  const buttons=(kind,label,i,active)=>{
@@ -2696,13 +2778,13 @@ function renderLiveState(){
  buttons('cp',live.paused?'继续':'暂停',live.paused?'play':'pause',live.paused);
  $all('.liveRoom,.liveWrist').forEach(container=>{
   container.dataset.state=mode;
-  container.querySelector('.dotTransferLive').hidden=!live.latestUser;
+  if(!live.xem)container.querySelector('.dotTransferLive').hidden=!live.latestUser;
   container.querySelector('.callStatus').textContent=liveHeading();
   const caption=container.querySelector('.liveText');
   if (caption.textContent!==text) { caption.textContent=text;caption.scrollTop=0 }
   container.querySelector('.livePet').dataset.mood=mood;
   const prev=container.querySelector('.lastLine');
-  if(prev)prev.textContent=live.paused?'对话已暂停':silent?'静音期间不模拟输入':!myTranscript?'我的实时字幕已关闭':state==='speaking'?'我　'+live.line[0]:
+  if(prev)prev.textContent=live.paused?'对话已暂停':silent?'静音期间不模拟输入':!captions?'我的实时字幕已关闭':state==='speaking'?'我　'+live.line[0]:
   state==='thinking'?'我　'+live.line[0]:state==='hearing'&&live.barge?'已停止上一段回复':live.previous?'TizzyQ　'+live.previous:'TizzyQ Dot';
   container.querySelector('.cc').disabled=live.paused||state==='connecting';
   container.querySelector('.soundOrbit').disabled=live.paused||state==='connecting';
@@ -2710,7 +2792,7 @@ function renderLiveState(){
  animate()
 }
 function advanceLive(){
- if(!live||phase!=='live'){stopLive();return}
+ if(!live||!['live','xemCall'].includes(phase)){stopLive();return}
  const now=performance.now(),delta=Math.min(440,now-live.last);live.last=now;
  if(document.hidden||live.paused)return;
  live.elapsed+=delta;
@@ -2723,6 +2805,7 @@ function advanceLive(){
  cancelReadout();
  if(live.phase==='speaking'){
   live.previous=live.line[1];
+  if(live.xem)live.context=[...live.context,live.line.slice(0,2)].slice(-6);
   if(!live.barge)live.index=(live.index+1)%live.script.length;
   live.line=live.script[live.index];live.barge=false
  }
@@ -2731,15 +2814,15 @@ function advanceLive(){
 }
 function callAction(key){
  if(key==='live'){show('live');return true}
- if(!live||phase!=='live'||!key.startsWith('call'))return false;
- if(key==='callEnd'){show('start');return true}
+ if(!live||!['live','xemCall'].includes(phase)||!key.startsWith('call'))return false;
+ if(key==='callEnd'){show(live.xem?'xemHub':'start');return true}
  if(key==='callRead'){live.readAloud=!live.readAloud;showReadoutControl();if(live.readAloud)speakLine();else cancelReadout();return true}
  if(key==='callPause'){live.paused=!live.paused;live.last=performance.now();if(live.paused)cancelReadout();else speakLine()}
  if(key==='callMute'){live.muted=!live.muted}
  if(key==='callCut'&&!live.paused){
   cancelReadout();if(!live.barge)live.index=(live.index+1)%live.script.length;
   live.phase='hearing';live.barge=true;live.position=0;
-  live.line=liveCuts[live.cuts++%liveCuts.length];live.previous='';
+  const cuts=live.xem?xemInterrupt:liveCuts;live.line=cuts[live.cuts++%cuts.length];live.previous='';
  }
  renderLiveState();return true
 }
@@ -2896,7 +2979,7 @@ function findVoice(){
  const v=window.speechSynthesis.getVoices().filter(v=>v.localService===true&&/^zh\b/i.test(v.lang));
  const had=!!localVoice;
  localVoice=v.find(v=>/CN|Hans/i.test(v.lang))||v[0]||null;
- if(phase==='live'){if(!localVoice&&live){cancelReadout();live.readAloud=false}showReadoutControl()}
+ if(['live','xemCall'].includes(phase)){if(!localVoice&&live){cancelReadout();live.readAloud=false}showReadoutControl()}
  if(had!==!!localVoice&&['tools','reply','sound'].includes(phase))showStory(phase);
 }
 if('speechSynthesis' in window&&'SpeechSynthesisUtterance' in window){
@@ -2904,7 +2987,7 @@ if('speechSynthesis' in window&&'SpeechSynthesisUtterance' in window){
 }
 function showStory(key){
  drawDock(key);
- const other=['macLink','voiceCheck','xemHub','workouts','accountHub','relayHub','codexHub','connectivity','nativeDot','live','projects','images','imgReview','imgWait','imgResult','models','sound','webwaiting','health','handoff','macSample','tools','breath','done','gallery','webinfo'].includes(key);
+ const other=['macLink','voiceCheck','xemHub','xemCall','workouts','accountHub','relayHub','codexHub','connectivity','nativeDot','live','projects','images','imgReview','imgWait','imgResult','models','sound','webwaiting','health','handoff','macSample','tools','breath','done','gallery','webinfo'].includes(key);
  $('#conversation').hidden=other;panel.hidden=!other;
  phoneStatus();
  if(!other)renderHistory();
@@ -2937,7 +3020,7 @@ function showStory(key){
   break;
  case 'webinfo':case 'webwaiting':renderWeb();break;
  case 'images':case 'imgReview':case 'imgWait':case 'imgResult':renderImages(key);break;
- case 'live':renderCall();break;
+ case 'live':case 'xemCall':renderCall();break;
  case 'connectivity':checkConnection();break;
  case 'nativeDot':nativeDotPage();break;
  case 'accountHub':case 'relayHub':case 'codexHub':renderCloud(key);break;
@@ -3025,6 +3108,7 @@ function extraAction(key){
   if(['xemHub','accountHub','relayHub','codexHub'].includes(phase)){show(phase);break}
   if(phase==='connectivity'){show('connectivity');break}
   if(phase==='nativeDot'){show('nativeDot');break}
+  if(phase==='xemCall'){show('xemHub');break}
   if(phase==='live'){show('live');break}
   if(imageViews.includes(phase)){show('images');break}
   if(['webinfo','webwaiting'].includes(phase)){show('webinfo');break}

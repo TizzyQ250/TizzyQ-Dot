@@ -30,6 +30,7 @@ final class LiveRelay {
     private var wasDisabled = false
     #endif
 
+    var engaged: Bool { session != nil && phase != .failed }
     init(bridge: PhoneBridge) { self.bridge = bridge }
 
     func exchange(_ frame: LiveFrame, watch: Bool) -> LiveUpdate {
@@ -45,6 +46,11 @@ final class LiveRelay {
         }
         #endif
         guard let bridge else { return .failed(frame, "请重新打开 iPhone 端。") }
+        #if os(iOS)
+        if (frame.op == .check || frame.op == .open) && bridge.xemVoice.active {
+            return .failed(frame, "请先结束 xem 语音助手。")
+        }
+        #endif
         if frame.op == .check {
             guard frame.serial == 0, frame.pcm.isEmpty else {
                 return .failed(frame, "无法识别检查请求，请更新两端。")

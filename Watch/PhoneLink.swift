@@ -7,7 +7,7 @@ enum AssistantState: Equatable {
 }
 
 @MainActor
-private final class PendingReply<Reply> {
+final class PendingReply<Reply> {
     private var receiver: CheckedContinuation<Reply, Error>?
     private var timer: Task<Void, Never>?
     private let id: UUID

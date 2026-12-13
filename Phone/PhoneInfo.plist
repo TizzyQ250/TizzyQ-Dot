@@ -13,8 +13,8 @@
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>点选连接后发现附近的 Mac，核对配对码，检查连接并发送遥控操作。</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>用于听写对话和画图草稿。本机麦克风测试仅短暂检查输入，不保存或上传。你主动接通实时语音后，未静音的通话音频将持续发送给 OpenAI 进行对话，挂断即停止。</string>
+	<string>用于听写对话和画图草稿。本机麦克风测试仅短暂检查输入，不保存或上传。开启 xem 语音助手后，手机在本机或经单独允许由 Apple 识别，第三方模型只接收文字。主动接通 OpenAI 实时语音后，未静音的通话音频将持续发送给 OpenAI 进行对话，挂断即停止。</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>将你的语音转成文字。默认在本机识别。你开启联网识别后，语音可能发送给 Apple。确认发送后才会把文字提交给 OpenAI。</string>
+	<string>将你的语音转成文字。默认在本机识别。你开启联网识别后，语音可能发送给 Apple。普通听写需核对后发送。xem 语音助手会把识别完成的问题自动提交给所选第三方模型，手表语音由配对手机在本机识别。</string>
 </dict>
 </plist>

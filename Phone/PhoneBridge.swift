@@ -122,6 +122,11 @@ final class PhoneBridge: NSObject, ObservableObject {
     #if os(iOS)
     let codex = CodexRelay()
     let xem = XEMService()
+    lazy var xemVoice = XEMVoiceRelay(bridge: self)
+    @Published private(set) var xemWatchCalling = false
+    func setXEMWatchCalling(_ value: Bool) { xemWatchCalling = value }
+    var anyWatchCall: Bool { watchCalling || xemWatchCalling }
+    func endXEMWatchCall() { if xemWatchCalling { xemVoice.stop() } }
 
     // Only a local equality/containment check crosses providers. Never expose
     // the OpenAI credential to a third-party client or request builder.
@@ -138,7 +143,7 @@ final class PhoneBridge: NSObject, ObservableObject {
         #if os(iOS)
         backgroundObserver = NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)
             .sink { [weak self] _ in
-                Task { @MainActor in self?.live.stop() }
+                Task { @MainActor in self?.live.stop(); self?.xemVoice.stop() }
             }
         #endif
         // A selected excerpt is RAM-only. A fresh phone process must also
@@ -348,6 +353,7 @@ final class PhoneBridge: NSObject, ObservableObject {
         else { linkReport = "" }
         #if os(iOS)
         codex.retireWatch()
+        endXEMWatchCall()
         xem.retireWatch()
         #endif
         activeWatch = nil
@@ -380,6 +386,9 @@ final class PhoneBridge: NSObject, ObservableObject {
         if let activeWatch, activeWatch != epoch { retireWatch() }
         activeWatch = epoch
         if watchState == .online && !session.isReachable {
+            #if os(iOS)
+            endXEMWatchCall()
+            #endif
             if let id = echoID { finishEcho(id, "连接中断，请抬腕打开应用后重试。") }
             else { linkReport = "" }
         }
@@ -629,6 +638,15 @@ extension PhoneBridge: WCSessionDelegate {
             if self.activeWatch != epoch { self.refresh() }
             guard self.activeWatch == epoch else { replyHandler(Data()); return }
             #if os(iOS)
+            if XEMVoiceFrame.accepts(messageData) {
+                guard session.isReachable, let frame = try? XEMVoiceFrame.decode(messageData) else {
+                    replyHandler(Data())
+                    return
+                }
+                let result = self.xemVoice.exchange(frame, watchEpoch: epoch)
+                replyHandler(epoch == self.watchEpoch.current ? ((try? PairedWire.encode(result)) ?? Data()) : Data())
+                return
+            }
             if messageData.first == 0x7b {
                 let active = {
                     self.watchEpoch.current == epoch && self.activeWatch == epoch &&
