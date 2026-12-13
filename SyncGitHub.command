@@ -1,5 +1,5 @@
 #!/bin/bash
-# TizzyQ-Dot private sync v2. A copy can be installed as this clone's post-commit hook.
+# TizzyQ-Dot sync v3. A copy can be installed as this clone's post-commit hook.
 set -euo pipefail
 export PATH="$PATH:/usr/local/bin:/opt/homebrew/bin"
 export GH_HOST=github.com GH_PROMPT_DISABLED=1 GIT_TERMINAL_PROMPT=0
@@ -15,9 +15,9 @@ source_file="$0"
 fail() { printf 'TizzyQ Dot · %s\n' "$1" >&2; exit 1; }
 help_sync() {
   cat <<'HELP'
-bash SyncGitHub.command --setup    首次使用，创建或检查指定私有仓库，推送并启用本地同步
+bash SyncGitHub.command --setup    核验指定仓库，推送并启用本地同步（当前为公开发布）
 bash SyncGitHub.command --check    只检查身份、可见性及远端状态
-bash SyncGitHub.command --push     仅推送已提交的 main、v3.3.0 和本地已有的 v3.4.0、v3.5.0 标签
+bash SyncGitHub.command --push     推送已提交的 main 和本地 v3.3.0 至 v3.6.0 发布标签
 bash SyncGitHub.command --enable   为本地副本启用提交后同步
 bash SyncGitHub.command --disable  关闭本地提交后同步，保留本地提交
 HELP
@@ -46,12 +46,11 @@ fi
 local_id="$(git rev-parse refs/heads/main)"
 [[ "$(git rev-parse --verify 'refs/tags/v3.3.0^{commit}' 2>/dev/null || true)" == "$base" ]] || fail '缺少匹配的原始发布标签。'
 git merge-base --is-ancestor "$base" "$local_id" || fail '本地 main 不包含原始发布版本。'
-if git show-ref --verify --quiet refs/tags/v3.4.0; then
-  tags+=(v3.4.0)
-fi
-if git show-ref --verify --quiet refs/tags/v3.5.0; then
-  tags+=(v3.5.0)
-fi
+for version in v3.4.0 v3.5.0 v3.6.0; do
+  if git show-ref --verify --quiet "refs/tags/$version"; then
+    tags+=("$version")
+  fi
+done
 refnames=(refs/heads/main)
 objects=("$local_id")
 pushspecs=("$local_id:refs/heads/main")
@@ -77,8 +76,17 @@ install_hook() {
   fi
   mkdir -p .git/hooks
   if [[ -e "$hook" || -L "$hook" ]]; then
-    [[ -f "$hook" && ! -L "$hook" ]] && cmp -s "$source_file" "$hook" ||
-      fail '已经存在其他提交钩子，未覆盖。可用 --push 手动同步。'
+    [[ -f "$hook" && ! -L "$hook" ]] || fail '提交钩子路径异常，已保留。'
+    if ! cmp -s "$source_file" "$hook"; then
+      # Upgrade only our exact v2 hook. Never replace a custom hook.
+      [[ "$(git hash-object --no-filters "$hook")" == c64882cf44249626bba6422786e482ca1aef7f11 ]] ||
+        fail '已经存在其他提交钩子，未覆盖。可用 --push 手动同步。'
+      local replacement
+      replacement="$(mktemp .git/hooks/tizzyq.XXXXXX)"
+      cat "$source_file" > "$replacement"
+      chmod 700 "$replacement"
+      mv "$replacement" "$hook"
+    fi
   else
     (set -C; cat "$source_file" > "$hook")
   fi
@@ -91,18 +99,16 @@ command -v gh >/dev/null || fail '需要 GitHub CLI。可从 https://cli.github.
 account="$(gh api --hostname github.com user --jq '.login' 2>/dev/null)" || fail '请在本机用 gh auth login --hostname github.com --web 登录。'
 [[ "$account" == "$owner" ]] || fail '当前 GitHub 账号与项目所有者不一致，请切换到 TizzyQ250。'
 repo_state() {
-  gh api --hostname github.com "repos/$repository" --jq '[.full_name,.visibility,(.permissions.push|tostring)]|join(" ")'
+  gh api --hostname github.com "repos/$repository" --jq '[.full_name,.visibility,(.permissions.push|tostring),(.id|tostring)]|join(" ")'
 }
-if ! info="$(repo_state 2>&1)"; then
-  if [[ "$mode" == --setup && "$info" == *'HTTP 404'* ]]; then
-    gh repo create "$repository" --private --description 'TizzyQ Dot · Apple Watch、iPhone 和 Mac 个人助手' ||
-      fail '无法创建私有仓库。请检查 GitHub 权限，或先在官网创建同名空私有仓库。'
-    info="$(repo_state)" || fail '暂时无法核对新仓库，请稍后重试。'
-  else
-    fail '无法访问仓库，请确认 GitHub 登录、仓库是否存在及访问范围。'
-  fi
-fi
-[[ "$info" == "$repository private true" ]] || fail '目标必须是 TizzyQ250/TizzyQ-Dot 私有仓库且当前账号可写。'
+info="$(repo_state)" || fail '无法访问仓库，请确认 GitHub 登录和仓库授权范围。'
+# Check the immutable GitHub repository ID, including when a name is reused.
+case "$info" in
+  "$repository public true 1494915132") visibility=公开 ;;
+  "$repository private true 1494915132") visibility=私有 ;;
+  *) fail '仓库名称、编号、可见性或写入权限不符，已停止同步。' ;;
+esac
+echo "目标为${visibility}仓库 $repository"
 github_git() {
   git -c credential.helper= -c 'credential.helper=!gh auth git-credential' "$@"
 }
@@ -122,7 +128,6 @@ read_remote() {
 }
 read_remote
 if [[ "$mode" == --check ]]; then
-  echo "私有仓库 $repository"
   echo "本地 main  $local_id"
   echo "远端 main  ${remote_id:-尚未上传}"
   echo "核对标签  ${tags[*]}"
@@ -136,15 +141,16 @@ if [[ -n "$remote_id" && "$remote_id" != "$local_id" ]]; then
 fi
 if [[ "$in_sync" != true ]]; then
   # Block accidental force-adds and private exports even when a later commit removed them.
-  scan_from="${remote_id:-$base}"
-  paths="$(git -c core.quotePath=false log --format= --name-only --no-renames --full-history "$scan_from..$local_id")" ||
+  scan_range="$local_id"
+  if [[ -n "$remote_id" ]]; then scan_range="$remote_id..$local_id"; fi
+  paths="$(git -c core.quotePath=false log --format= --name-only --no-renames --full-history "$scan_range")" ||
     fail '无法检查更新中的文件路径。'
   if printf '%s\n' "$paths" | grep -Ei '(^|/)(Personal[^/]*\.xcconfig|Secrets[^/]*\.(plist|xcconfig)|\.env(\..*)?|conversations[^/]*\.json|chat\.html|export\.xml|TizzyQ-Dot-Health[^/]*\.json|node_modules|\.codex|cloud\.env|auth\.json|pairing|relay-data|xcuserdata|\.local-build|apple_health_export|DerivedData|\.secrets)(/|$)|\.(p12|p8|cer|pem|key|mobileprovision|provisionprofile|keychain|gpx|ipa|zip|bundle|log|sqlite|tizzyqhealth|health\.json)$' >/dev/null; then
     fail '更新历史包含个人配置、导出或构建文件，请先在本地检查。'
   fi
   # Only allowlisted release tags and the inspected main commit, even if followTags is configured.
   github_git -c push.followTags=false push --atomic origin "${pushspecs[@]}" ||
-    fail '推送未成功。请检查访问范围和远端更新。'
+    fail '推送未成功。请检查 GitHub 对此仓库的写权限及远端更新。'
   read_remote
 fi
 [[ "$in_sync" == true ]] || fail '远端提交或标签未通过校验，请稍后重试。'

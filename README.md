@@ -1,6 +1,8 @@
 # TizzyQ Dot 3.6.0 (10)
 
-解压 `TizzyQ-Dot-3.6.zip`，进入同名目录 `TizzyQ-Dot-3.6`，先打开「先读我.html」。压缩包包含 iPhone、Apple Watch 和 Mac 的私人 Xcode 工程，安装时由本机 Xcode 签名。交给 WorkBuddy 部署时，复制 `WorkBuddy.txt` 全文。只想看界面时打开 `Preview.html`，它使用本地示例回复，不会发起真实通话或访问你的账户。
+[下载 3.6 安装工程](https://github.com/TizzyQ250/TizzyQ-Dot/releases/tag/v3.6.0) · [安装与双表架构](Architecture.md) · [云端连接说明](Cloud/README.md)
+
+解压 `TizzyQ-Dot-3.6.zip`，进入同名目录 `TizzyQ-Dot-3.6`，先打开「先读我.html」。压缩包包含 iPhone、Apple Watch 和 Mac 的 Xcode 工程，安装时由本机 Xcode 签名。交给 WorkBuddy 部署时，复制 `WorkBuddy.txt` 全文。只想看界面时打开 `Preview.html`，它使用本地示例回复，不会发起真实通话或访问你的账户。
 
 **想用 Claude、DeepSeek 或 Kimi 语音对话？** 在手机「xem API」里保存一个可用的文字模型，打开「语音助手」。只需要该站的专用令牌，无需 OpenAI 密钥。可选模型以你的账号目录为准。
 
@@ -44,15 +46,21 @@
 
 ## GitHub 版本与同步
 
-原始 3.3.0 发布包对应标签 `v3.3.0`。后续在 `main` 开发。项目的目标是 [TizzyQ250/TizzyQ-Dot](https://github.com/TizzyQ250/TizzyQ-Dot) 私有仓库。GitHub 的普通 ZIP 下载不含 Git 历史。需要同步时，请用 Git 克隆项目，或通过配套 Git 备份还原工作副本。
+[TizzyQ250/TizzyQ-Dot](https://github.com/TizzyQ250/TizzyQ-Dot) 是公开仓库，开发分支为 `main`。历史版本保留在 [发布标签](https://github.com/TizzyQ250/TizzyQ-Dot/tags) 中。安装 3.6 用发布页的工程包。需要 Git 历史与后续更新时，在 Mac 终端运行以下命令。
 
-在安装了 GitHub CLI 的 Mac 上用自己的 GitHub 账号登录后，运行 `bash SyncGitHub.command --setup`。该命令只面向上面的账号和仓库，在仓库缺失时尝试新建私有仓库，核验后推送当前提交并为这个副本开启提交后同步。现有 Xcode 工程请保留，个人签名设置不要提交。
+```sh
+git clone https://github.com/TizzyQ250/TizzyQ-Dot.git
+cd TizzyQ-Dot
+git pull --ff-only
+```
 
-- 每次在该副本的 `main` 上完成 Git 提交后，脚本会尝试推送并核对提交及本地发布标签。不会上传未提交的改动，也不会自动把文件添加到暂存区。
-- 只读检查用 `bash SyncGitHub.command --check`。断网后可以手动运行 `bash SyncGitHub.command --push`。其他副本不会因远端更新而自动变动，开始工作前可运行 `git pull --ff-only`。
-- 遇到远端分歧、权限不足或仓库公开时会停止同步，本地提交仍在。请先核对变更再整合，不要强制推送。
-- 要暂停同步，运行 `bash SyncGitHub.command --disable`。恢复用 `bash SyncGitHub.command --enable`。设置仅对当前 Git 副本生效。
-- 提交前检查差异。不要提交 API 密钥、签名证书、个人配置、健康数据或聊天导出文件。文件名过滤不能识别正文内的敏感内容。
+**仅供仓库所有者使用的自动同步。** 在装有 GitHub CLI 的 Mac 上用 TizzyQ250 登录。在完整 Git 副本中运行 `bash SyncGitHub.command --setup`，脚本会核验账号、仓库编号、地址与可见性，推送 `main` 和本地已有的 `v3.3.0` 至 `v3.6.0` 标签。首次推送经核对后才会开启该副本的提交后同步。已经下载 3.6 发布包的用户如需同步，请改用最新的 `main` 副本，保留自己的签名配置。
+
+- 启用后，提交到该副本 `main` 的内容将自动尝试上传并公开。未提交的文件保留在本机。
+- 用 `bash SyncGitHub.command --check` 核对本地和远端。断网后可用 `bash SyncGitHub.command --push` 重试。其他副本要单独更新。
+- 远端出现新提交、同名标签指向不同版本或权限不足时，脚本会保留本地提交并停止，不强制覆盖远端。
+- 暂停同步用 `bash SyncGitHub.command --disable`，恢复用 `bash SyncGitHub.command --enable`。设置仅对当前 Git 副本生效。
+- 提交前用 `git diff --cached` 核对内容。不要提交 API 密钥、证书、个人签名配置、健康数据或聊天导出文件。文件名过滤无法发现正文内的所有敏感内容。
 
 ## OpenAI 实时通话与原生 Dot
 
