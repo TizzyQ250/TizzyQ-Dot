@@ -2,6 +2,18 @@
 
 解压 `TizzyQ-Dot-3.3.zip`，进入同名目录 `TizzyQ-Dot-3.3`，先打开「先读我.html」。压缩包包含 iPhone、Apple Watch 和 Mac 的私人 Xcode 工程，安装时由本机 Xcode 签名。交给 WorkBuddy 部署时，复制 `WorkBuddy.txt` 全文。只想看界面时打开 `Preview.html`，它使用本地示例回复，不会发起真实通话或访问你的账户。
 
+## GitHub 版本与同步
+
+原始 3.3.0 发布包对应标签 `v3.3.0`。后续在 `main` 开发。项目的目标是 [TizzyQ250/TizzyQ-Dot](https://github.com/TizzyQ250/TizzyQ-Dot) 私有仓库。GitHub 的普通 ZIP 下载不含 Git 历史。需要同步时，请用 Git 克隆项目，或通过配套 Git 备份还原工作副本。
+
+在安装了 GitHub CLI 的 Mac 上用自己的 GitHub 账号登录后，运行 `bash SyncGitHub.command --setup`。该命令只面向上面的账号和仓库，在仓库缺失时尝试新建私有仓库，核验后推送当前提交并为这个副本开启提交后同步。现有 Xcode 工程请保留，个人签名设置不要提交。
+
+- 每次在该副本的 `main` 上完成 Git 提交后，脚本会尝试推送并核对提交及原始标签。不会上传未提交的改动，也不会自动把文件添加到暂存区。
+- 只读检查用 `bash SyncGitHub.command --check`。断网后可以手动运行 `bash SyncGitHub.command --push`。其他副本不会因远端更新而自动变动，开始工作前可运行 `git pull --ff-only`。
+- 遇到远端分歧、权限不足或仓库公开时会停止同步，本地提交仍在。请先核对变更再整合，不要强制推送。
+- 要暂停同步，运行 `bash SyncGitHub.command --disable`。恢复用 `bash SyncGitHub.command --enable`。设置仅对当前 Git 副本生效。
+- 提交前检查差异。不要提交 API 密钥、签名证书、个人配置、健康数据或聊天导出文件。文件名过滤不能识别正文内的敏感内容。
+
 ## 3.3 版先试这三件事
 
 - **免录音自检**。手表点「工具 → 通话自检」，手机端保持前台。这里显示配对请求的往返时间、手机前台状态、密钥配置和当前接话停顿。不会启用麦克风或发起付费 API 请求。密钥是否有效、额度和模型权限要等实际接通时才能确认。
