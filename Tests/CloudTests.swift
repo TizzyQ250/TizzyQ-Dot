@@ -258,6 +258,31 @@ enum CloudTests {
 
     private static func speech(_ cloud: PhoneCloud) async throws {
         let data = Data([0x49, 0x44, 0x33, 0x04]) // Transport fixture, not a playable recording.
+        let available = ["tts-1", "gpt-transcribe", "gpt-realtime-1.5"]
+        let ids = available + ["gpt-realtime-1.5", "gpt-4.1", privateMarker, "tts-1-bogus"]
+        OfflineProtocol.expect("models", json(["data": ids.map { ["id": $0] }]))
+        let found = try await cloud.voiceModels()
+        precondition(found == Set(available))
+        OfflineProtocol.expect("models", json(["error": privateMarker]), status: 401)
+        try await expectIssue("密钥") { _ = try await cloud.voiceModels() }
+        precondition(VoiceModels.ttsOptions == ["gpt-4o-mini-tts", "tts-1", "tts-1-hd"])
+        for model in ["tts-1", "tts-1-hd"] {
+            let options = VoiceModels(tts: model)
+            for voice in ["alloy", "ash", "coral", "echo", "fable", "onyx", "nova", "sage", "shimmer"] {
+                OfflineProtocol.expect("audio/speech", data, mime: "audio/mpeg") { body in
+                    precondition(body["model"] as? String == model)
+                    precondition(body["voice"] as? String == voice && body["speed"] as? Double == 1.25)
+                    precondition(body["instructions"] == nil && body["response_format"] as? String == "mp3")
+                }
+                _ = try await cloud.speech("测试", voice: voice, speed: 1.25, options: options)
+            }
+            for voice in ["marin", "cedar", "ballad", "verse", "voice_authorized"] {
+                try await expectIssue("不支持") { _ = try await cloud.speech("测试", voice: voice, options: options) }
+            }
+        }
+        try await expectIssue {
+            _ = try await cloud.speech("测试", voice: "coral", options: VoiceModels(tts: "unlisted"))
+        }
         for voice in PromptRules.voices.dropFirst() {
             OfflineProtocol.expect("audio/speech", data, mime: "audio/mpeg") { body in
                 precondition(body["model"] as? String == "gpt-4o-mini-tts")
@@ -316,6 +341,6 @@ enum CloudTests {
             try await expectIssue { _ = try PhoneCloud.parse(badData, question: "Q", web: false) }
         }
         OfflineProtocol.finish()
-        print("通过 · 模型同步、两类对话接口、32 轮上下文、独立搜索与来源、13 种音色、6 种风格、语速和异常处理（离线模拟）")
+        print("通过 · 模型同步、两类对话接口、32 轮上下文、独立搜索与来源、3 种朗读模型、13 种音色、6 种风格、语速和异常处理（离线模拟）")
     }
 }

@@ -6,9 +6,32 @@ enum Radio {
     static let service = CBUUID(string: "4C87764B-A4C2-419B-A136-38EA1471E801")
     static let key     = CBUUID(string: "4C87764B-A4C2-419B-A136-38EA1471E802")
     static let status  = CBUUID(string: "4C87764B-A4C2-419B-A136-38EA1471E803")
+    static let hello   = CBUUID(string: "4C87764B-A4C2-419B-A136-38EA1471E805")
     static let input   = CBUUID(string: "4C87764B-A4C2-419B-A136-38EA1471E804")
 }
 #endif
+
+// The optional hello characteristic lets 3.5 peers bind the declared device
+// class to the session. Legacy peers continue using the unmodified key frames.
+enum RemoteKind: UInt8 {
+    case legacy = 0, watch = 1, phone = 2
+
+    static var local: RemoteKind {
+        #if os(iOS)
+        return .phone
+        #else
+        return .watch
+        #endif
+    }
+
+    var title: String {
+        switch self {
+        case .legacy: return "配对设备"
+        case .watch: return "Apple Watch"
+        case .phone: return "iPhone"
+        }
+    }
+}
 
 enum PadCommand: Equatable {
     case move(Int16, Int16), scroll(Int16), click, rightClick, previous, next, space

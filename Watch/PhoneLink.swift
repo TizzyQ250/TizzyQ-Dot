@@ -78,6 +78,7 @@ final class AssistantModel: NSObject, ObservableObject {
     private var realtime = false
     private var task: Task<Void, Never>?
     private var probe: Task<Void, Never>?
+    private var warmup: Task<Void, Never>?
     private var probeID: UUID?
     private var activeID: UUID?
     private var clip: Data?
@@ -102,9 +103,21 @@ final class AssistantModel: NSObject, ObservableObject {
 
     func start() {
         guard let session else { connectionHint = "此设备不支持 iPhone 通信。"; return }
-        session.delegate = self
+        if session.delegate !== self { session.delegate = self }
         if session.activationState == .notActivated { session.activate() }
+        warmup?.cancel()
         refresh()
+        // A cold launch or watch switch can finish before reachability changes.
+        // Bound the foreground retries. Never replay a question or an audio job.
+        guard !isOnline, probe == nil else { return }
+        warmup = Task { @MainActor [weak self] in
+            for delay: UInt64 in [350, 750, 1500, 3000, 4500] {
+                do { try await Task.sleep(nanoseconds: delay * 1_000_000) } catch { return }
+                guard let self, !self.isOnline, self.probe == nil else { return }
+                if delay == 3000 && session.activationState == .notActivated { session.activate() }
+                self.refresh()
+            }
+        }
     }
 
     func reconnect() {
@@ -133,13 +146,13 @@ final class AssistantModel: NSObject, ObservableObject {
             connectionHint = "请先在配对的 iPhone 安装并打开 TizzyQ Dot。"
             return
         }
-        isOnline = session.isReachable
-        guard isOnline else {
+        guard session.isReachable else {
+            isOnline = false
             cancelProbe()
             connectionHint = "在 iPhone 的 Watch App 里选中这块表，再打开手机端 TizzyQ Dot。"
             return
         }
-        connectionHint = label.isEmpty ? "已连接，正在检查设置。" : label
+        connectionHint = label.isEmpty ? "正在等待 iPhone 确认…" : label
         guard probe == nil, state != .sending else { return }
         let id = UUID()
         probeID = id
@@ -154,9 +167,12 @@ final class AssistantModel: NSObject, ObservableObject {
             do {
                 let info = try await self.queryStatus()
                 try Task.checkCancellation()
+                guard self.probeID == id else { return }
                 self.configure(info)
             } catch {
-                if !Task.isCancelled { self.connectionHint = "iPhone 暂无响应，请打开手机端后点重连。" }
+                guard !Task.isCancelled, self.probeID == id else { return }
+                self.isOnline = false
+                self.connectionHint = (error as? AssistantIssue)?.message ?? "iPhone 暂无响应，请打开手机端后点重连。"
             }
         }
     }
@@ -180,6 +196,7 @@ final class AssistantModel: NSObject, ObservableObject {
         if voice != response.voice { clearClip() }
         voice = response.voice
         if response.state == .ready {
+            isOnline = session?.isReachable == true
             label = response.note
             connectionHint = label
         }
@@ -209,10 +226,21 @@ final class AssistantModel: NSObject, ObservableObject {
         }
         let bytes = try PairedWire.encode(packet)
         let pending = PendingReply<BridgeReply>(packet.id)
-        return try await pending.wait(on: session, data: bytes) { data, id in
+        return try await pending.wait(on: session, data: bytes,
+                                      timeout: packet.operation == .status ? 2_400_000_000 : 7_000_000_000) { data, id in
             let reply = try PairedWire.decode(data, as: BridgeReply.self)
             guard reply.id == id else { throw AssistantIssue("手机和手表响应不匹配，请更新两端。") }
             return reply
+        }
+    }
+
+    func inviteChatGPTPage() async throws -> String {
+        do {
+            let result = try await request(BridgeRequest(.chatGPTPage))
+            guard result.state == .ready else { throw AssistantIssue(result.note) }
+            return result.note
+        } catch TransportIssue.link {
+            throw AssistantIssue("未收到手机确认。可直接在 iPhone 的「对话历史」点「ChatGPT 网页」。")
         }
     }
 
@@ -229,10 +257,23 @@ final class AssistantModel: NSObject, ObservableObject {
     // An on-demand, read-only check. Never requests microphone permission or
     // opens an API session. The timing describes only the paired link.
     func liveCheck() async throws -> String {
+        guard let session else { throw AssistantIssue("这台设备不支持 iPhone 通信。") }
+        if session.activationState != .activated || !session.isReachable || !session.isCompanionAppInstalled {
+            start()
+            for _ in 0..<16 {
+                if session.activationState == .activated && session.isCompanionAppInstalled && session.isReachable { break }
+                try await Task.sleep(nanoseconds: 200_000_000)
+            }
+            guard session.activationState == .activated else { throw AssistantIssue("配对服务尚未激活。请将手表和 iPhone 解锁后重试。") }
+            guard session.isCompanionAppInstalled else { throw AssistantIssue("未检测到配套的 iPhone 版本。请检查两端安装来源和签名。") }
+            guard session.isReachable else { throw AssistantIssue("请在 iPhone 的 Watch App 选中这块表，开启蓝牙和 Wi-Fi，再打开两端的 TizzyQ Dot。") }
+        }
         let start = ProcessInfo.processInfo.systemUptime
         let result = try await exchangeLive(LiveFrame(id: UUID(), op: .check, serial: 0))
         let elapsed = Int((ProcessInfo.processInfo.systemUptime - start) * 1000)
         guard result.phase == .idle else { throw AssistantIssue(result.note) }
+        isOnline = session.isReachable
+        if label.isEmpty { connectionHint = "iPhone 已响应" }
         let project = result.usingProject ? "项目摘录已启用。" : ""
         return "配对往返 \(elapsed) 毫秒。\(result.note)\(project)未调用 API，未验证额度或麦克风。"
     }
@@ -495,6 +536,16 @@ final class AssistantModel: NSObject, ObservableObject {
 }
 
 extension AssistantModel: WCSessionDelegate {
+    nonisolated func session(_ session: WCSession, didReceiveMessageData messageData: Data,
+                             replyHandler: @escaping (Data) -> Void) {
+        guard session.activationState == .activated, let response = DeviceEcho.answer(messageData) else {
+            replyHandler(Data())
+            return
+        }
+        replyHandler(response)
+        Task { @MainActor in self.refresh() }
+    }
+
     nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
         Task { @MainActor in
             if error != nil {

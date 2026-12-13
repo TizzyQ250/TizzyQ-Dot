@@ -2,6 +2,19 @@ import Foundation
 
 @main enum DialogueTests {
     static func main() throws {
+        let nonce = UUID()
+        let probe = try PairedWire.encode(DeviceEcho(kind: .challenge, nonce: nonce, version: "3.5.0 (9)"))
+        let echo = DeviceEcho.answer(probe)!
+        precondition(DeviceEcho.verify(echo, nonce: nonce) == DeviceEcho.release)
+        precondition(DeviceEcho.verify(probe, nonce: nonce) == nil)
+        precondition(DeviceEcho.verify(echo, nonce: UUID()) == nil)
+        precondition(DeviceEcho.answer(echo) == nil && DeviceEcho.answer(Data(count: 512)) == nil)
+        let fake = try PairedWire.encode(DeviceEcho(kind: .reply, nonce: nonce, version: "请登录"))
+        precondition(DeviceEcho.verify(fake, nonce: nonce) == nil)
+        let invite = try PairedWire.encode(BridgeRequest(.chatGPTPage))
+        let decoded = try PairedWire.decode(invite, as: BridgeRequest.self)
+        precondition(decoded.operation == .chatGPTPage && decoded.text.isEmpty && decoded.history.isEmpty)
+        precondition(DeviceEcho.answer(invite) == nil)
         precondition(PromptRules.instruction(web: true).contains("本次需要检索网络"))
         let q = try PromptRules.question("  联网查：SwiftUI 简介  ")
         precondition(PromptRules.isWeb(q) && !PromptRules.isWeb("请告诉我联网查是什么意思"))
@@ -69,6 +82,6 @@ import Foundation
         }
         precondition(art.data == preview)
         precondition(BridgeReply.binary(req.id, preview + Data([0]), offset: 0, image: true).state == .failed)
-        print("通过 · 图片预览分片、媒体隔离、问题边界、上下文、来源校验和手机手表语音分片")
+        print("通过 · 手表双向回执与网页接续、图片预览分片、媒体隔离、问题边界、上下文、来源校验和手机手表语音分片")
     }
 }

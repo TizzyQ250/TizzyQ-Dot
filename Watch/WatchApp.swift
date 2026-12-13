@@ -245,8 +245,8 @@ private struct WatchHome: View {
                 Controls(peer: link.peerName, practice: false, send: link.send, finish: link.stop)
             } else {
                 Page {
-                    Text("需要辅助功能权限").font(.headline)
-                    Text("在 Mac 的「系统设置」→「隐私与安全性」→「辅助功能」中打开 TizzyQ Dot。")
+                    Text("已连通 · 暂未遥控").font(.headline)
+                    Text("若 Mac 选择了「仅测连接」，请停止测试。允许辅助功能后，点击「开始接收」重新配对。")
                         .font(.footnote)
                     Button("断开连接") { link.stop() }
                         .buttonStyle(PadButtonStyle())

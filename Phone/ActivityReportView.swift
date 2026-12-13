@@ -45,45 +45,64 @@ private extension ActivityMetric {
     }
 }
 
+@MainActor
 private enum ActivityReader {
-    enum Failure: Error { case unavailable }
-
-    static func read(_ selected: Set<ActivityMetric>, in window: ActivityWindow) async throws -> ActivitySummary {
-        guard HKHealthStore.isHealthDataAvailable() else { throw Failure.unavailable }
+    static func read(_ selected: Set<ActivityMetric>, in window: ActivityWindow) async throws
+        -> (report: ActivitySummary, note: String) {
         let store = HKHealthStore()
         var types: [ActivityMetric: HKQuantityType] = [:]
         for metric in selected {
             types[metric] = HKObjectType.quantityType(forIdentifier: metric.quantity)
         }
         let reads = Set(types.values.map { $0 as HKObjectType })
-        guard !reads.isEmpty else { throw Failure.unavailable }
-        try Task.checkCancellation()
-        try await store.requestAuthorization(toShare: [], read: reads)
-        // A successful permission prompt does not imply a grant for every type.
+        let bounds = try await HealthAccess.authorize(reads, in: store)
         var daily: [ActivityMetric: [Date: Double]] = [:]
-        for (metric, type) in types {
-            try Task.checkCancellation()
-            daily[metric] = await buckets(store: store, metric: metric, type: type, window: window)
+        var notes = HealthReadNotes()
+        for metric in ActivityMetric.allCases where selected.contains(metric) {
+            try HealthAccess.checkDevice()
+            guard let type = types[metric] else {
+                notes.append(metric.title, .unsupported)
+                continue
+            }
+            var start = window.start
+            if let first = bounds[type], first > start {
+                notes.append(metric.title, .limited)
+                guard let day = HealthAccessIssue.firstFullDay(from: first, calendar: window.calendar),
+                      day < window.end else { continue }
+                start = day
+            }
+            do {
+                let data = try await buckets(store: store, metric: metric, type: type, window: window, start: start)
+                daily[metric] = data
+                if !data.contains(where: { $0.key >= window.currentStart && metric.accepts($0.value) }) {
+                    notes.append(metric.title, .noRecords)
+                }
+            } catch {
+                let cause = HealthAccessIssue.classify(error)
+                if cause == .locked || cause == .cancelled { throw cause }
+                notes.append(metric.title, cause)
+            }
         }
-        try Task.checkCancellation()
-        return ActivitySummary(window: window, selected: selected, daily: daily)
+        try HealthAccess.checkDevice()
+        return (ActivitySummary(window: window, selected: selected, daily: daily), notes.text)
     }
 
     // One initial result per type. No source-specific sums, observation or
     // background subscriptions. The day at the exclusive end is never exported.
     private static func buckets(store: HKHealthStore, metric: ActivityMetric, type: HKQuantityType,
-                                window: ActivityWindow) async -> [Date: Double] {
-        let predicate = HKQuery.predicateForSamples(withStart: window.start, end: window.end, options: [])
+                                window: ActivityWindow, start: Date) async throws -> [Date: Double] {
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: window.end, options: [])
         let interval = DateComponents(calendar: window.calendar, timeZone: window.calendar.timeZone, day: 1)
-        return await withCheckedContinuation { continuation in
+        return try await withCheckedThrowingContinuation { continuation in
             let query = HKStatisticsCollectionQuery(quantityType: type, quantitySamplePredicate: predicate,
                 options: metric.pulse ? .discreteAverage : .cumulativeSum,
-                anchorDate: window.start, intervalComponents: interval)
+                anchorDate: start, intervalComponents: interval)
             query.initialResultsHandler = { _, collection, error in
-                guard error == nil, let collection else { continuation.resume(returning: [:]); return }
+                if let error { continuation.resume(throwing: error); return }
+                guard let collection else { continuation.resume(returning: [:]); return }
                 var days: [Date: Double] = [:]
-                collection.enumerateStatistics(from: window.start, to: window.end) { stats, _ in
-                    guard stats.startDate >= window.start, stats.startDate < window.end else { return }
+                collection.enumerateStatistics(from: start, to: window.end) { stats, _ in
+                    guard stats.startDate >= start, stats.startDate < window.end else { return }
                     let quantity = metric.pulse ? stats.averageQuantity() : stats.sumQuantity()
                     guard let value = quantity?.doubleValue(for: metric.hkUnit) else { return }
                     days[stats.startDate] = metric == .distance ? value / 1_000 : value
@@ -106,6 +125,7 @@ struct ActivityReportView: View {
     @State private var report: ActivitySummary?
     @State private var request: Task<Void, Never>?
     @State private var issue = ""
+    @State private var readNote = ""
     @State private var answer = ""
     @State private var reviewing = false
     @State private var reviewTarget = ""
@@ -195,7 +215,7 @@ struct ActivityReportView: View {
                 }
             }
             .padding(18).modifier(DotGlass(radius: 24))
-            Text("仅读取勾选的 Apple 健康项目，包含已同步至 iPhone 的手表记录。报告仅在本页暂存，退出或切到后台时清除。")
+            Text("仅读取勾选的 Apple 健康项目，包含已同步至 iPhone 的手表记录。若授权的日期范围有限，较早的记录会缺失。报告仅在本页暂存，退出或切到后台时清除。")
                 .font(.footnote).foregroundStyle(.secondary)
             Button(action: load) {
                 Label("读取并生成本机报告", systemImage: "chart.bar.fill")
@@ -215,10 +235,8 @@ struct ActivityReportView: View {
             }
             Text(data.window.range).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
             Text(data.insight).font(.callout).lineSpacing(3)
-            if !data.missing.isEmpty {
-                Text("未读到\(data.missing.map(\.title).joined(separator: "、"))。请检查健康访问权限、记录和同步状态。")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
+            if !readNote.isEmpty { Text(readNote).font(.footnote).foregroundStyle(.secondary) }
+            Button("重新读取") { clear(); load() }.buttonStyle(.bordered)
             Text(data.method).font(.footnote).foregroundStyle(.secondary)
             if data.trends.count > 1 {
                 Divider()
@@ -310,17 +328,18 @@ struct ActivityReportView: View {
         request = Task { @MainActor in
             defer { if !Task.isCancelled { request = nil } }
             do {
-                let data = try await ActivityReader.read(metrics, in: window)
+                let (data, note) = try await ActivityReader.read(metrics, in: window)
                 guard !Task.isCancelled, phase != .background else { return }
                 guard let first = data.trends.first else {
-                    issue = "本期未读到所选记录。请确认设备已解锁，在「健康」里检查记录和访问权限，等手表同步后再试。"
+                    issue = note.isEmpty ? HealthAccessIssue.noRecords.text : note
                     return
                 }
+                readNote = note
                 current = first.metric
                 report = data
             } catch {
                 guard !Task.isCancelled else { return }
-                issue = "暂时无法读取。请检查健康权限、手机解锁状态和应用签名。"
+                issue = HealthAccessIssue.classify(error).text
             }
         }
     }
@@ -363,6 +382,7 @@ struct ActivityReportView: View {
     private func clear() {
         stop()
         resetAnalysis()
+        readNote = ""
         report = nil
     }
 }

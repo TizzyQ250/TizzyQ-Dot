@@ -54,9 +54,12 @@ final class LiveRelay {
             }
             do { _ = try bridge.liveKey() }
             catch { return .failed(frame, AssistantIssue.userMessage(error)) }
+            var note = "iPhone 在前台，已配置密钥。接话停顿 \(bridge.silenceMS) 毫秒。"
+            #if os(iOS)
+            note += bridge.liveModel + (bridge.liveCaptions ? " · 开启我的字幕" : " · 已关我的字幕")
+            #endif
             return LiveUpdate(id: frame.id, serial: 0, phase: .idle,
-                              usingProject: !bridge.projectText.isEmpty,
-                              note: "iPhone 在前台，已配置密钥。接话停顿 \(bridge.silenceMS) 毫秒。")
+                              usingProject: !bridge.projectText.isEmpty, note: note)
         }
 
         // The active session keeps one reply. A repeated packet, lost acknowledgement

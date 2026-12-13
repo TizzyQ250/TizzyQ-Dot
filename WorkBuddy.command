@@ -1,5 +1,5 @@
 #!/bin/bash
-# TizzyQ Dot 3.4.0 · Noninteractive Mac entry point. Uses Apple's local Xcode tools.
+# TizzyQ Dot 3.5.0 · Noninteractive Mac entry point. Uses Apple's local Xcode tools.
 set -euo pipefail
 exec </dev/null
 umask 077
@@ -7,15 +7,17 @@ cd "$(dirname "$0")"
 root="$PWD"
 project="$root/TizzyQ Dot.xcodeproj"
 build="$root/.local-build"
-app_version="3.4.0"
-app_build="8"
+app_version="3.5.0"
+app_build="9"
 watch_kind=""
 
 usage() {
   cat <<'GUIDE'
 TizzyQ Dot · WorkBuddy 非交互入口
-在解压后的 TizzyQ-Dot-3.4 文件夹里选择一个命令。
+在解压后的 TizzyQ-Dot-3.5 文件夹里选择一个命令。
   bash WorkBuddy.command --devices  核对版本、配对和开发者模式，不签名或安装
+  bash WorkBuddy.command --diagnose 核对 SDK、在线设备、已装 iPhone 版本、Mac 进程和本地签名包
+  bash WorkBuddy.command --upgrade  仅覆盖唯一匹配的 iPhone 原版并验证已装版本，不卸载
   bash WorkBuddy.command --check    运行本地测试并构建未签名 iPhone 与手表应用
   bash WorkBuddy.command --install  通过检查后自动签名，部署到唯一符合条件的 iPhone
   bash WorkBuddy.command --repair-s6      重装手机配套包并尝试安装到 Series 6
@@ -24,7 +26,7 @@ TizzyQ Dot · WorkBuddy 非交互入口
   bash WorkBuddy.command --verify-ultra3  只读核对 Ultra 3 已安装版本，需保留签名构建产物
   bash WorkBuddy.command --mac      只构建并启动 Mac 端（含健康日记和遥控）
   bash WorkBuddy.command --open     打开 Xcode 手动安装
---install 与 --repair-* 可能通过 Xcode 向 Apple 注册设备和应用标识。请只连接目标 iPhone。
+--install、--upgrade 与 --repair-* 可能通过 Xcode 向 Apple 注册设备和应用标识。请只连接目标 iPhone。
 脚本不读取交互输入。Apple 的登录、信任与授权窗口需要本人处理。
 GUIDE
 }
@@ -44,7 +46,7 @@ watch_steps() {
 [[ "$#" -le 1 ]] || { usage; exit 64; }
 mode="${1:---help}"
 case "$mode" in
-  --check|--devices|--install|--mac|--open) ;;
+  --check|--devices|--upgrade|--diagnose|--install|--mac|--open) ;;
   --repair-s6|--verify-s6) watch_kind=s6; watch_name="Apple Watch Series 6" ;;
   --repair-ultra3|--verify-ultra3) watch_kind=ultra3; watch_name="Apple Watch Ultra 3" ;;
   --help|-h) usage; exit 0 ;;
@@ -89,19 +91,10 @@ read_inventory() (
   [[ -s "$dir/devices.json" ]] || exit 3
   xcrun --sdk macosx swift Support/FindPhone.swift "$@" < "$dir/devices.json" || exit 3
 )
-if [[ "$mode" == --devices ]]; then
-  echo "用户提供的版本 · iPhone 27.2.1 · Ultra 3 27.2.1（24S132）· Series 6 26.6（23U5040d，测试版 2）"
-  echo "下方显示 Xcode 识别结果。未列出的手表请到 iPhone 的 Watch App 检查。"
-  for sdk in iphoneos watchos; do
-    version="$(xcrun --sdk "$sdk" --show-sdk-version 2>/dev/null)" || fail 1 "请先在 Xcode 中安装 $sdk 平台。"
-    echo "$sdk SDK $version"
-  done
-  echo "SDK 版本是编译环境，设备版本由 Xcode 另行报告。"
-  read_inventory --report || fail 3 "请打开 Xcode → Window → Devices and Simulators，检查设备配对。"
-  exit 0
-fi
-if [[ "$mode" != --verify-* ]]; then mkdir -p "$build"; fi
+source Support/Upgrade.sh
 xc="$DEVELOPER_DIR/usr/bin/xcodebuild"
+app="$build/Phone/Build/Products/Debug-iphoneos/TizzyQDotPhone.app"
+if [[ "$mode" != --verify-* && "$mode" != --devices && "$mode" != --diagnose ]]; then mkdir -p "$build"; fi
 
 # Generate once per working copy. Never replace existing local settings.
 ensure_prefix() {
@@ -114,22 +107,25 @@ ensure_prefix() {
   fi
 }
 open_project() {
-  ensure_prefix
   manual
   open -a "${DEVELOPER_DIR%/Contents/Developer}" "$project" || open "$project" || fail 1 "请在访达中打开 TizzyQ Dot.xcodeproj。"
 }
 mac_only() {
-  ensure_prefix
+  read_settings || fail 6 "请检查本机 Personal.xcconfig。"
+  if [[ "$has_config" == no ]]; then
+    echo "未找到 Personal.xcconfig，将使用工程默认标识。需要保留旧版设置时请先运行 --upgrade。"
+  fi
+  mac_status before || fail 6 "未重新构建，未关闭任何已有进程。"
   local app="$build/Mac/Build/Products/Release/TizzyQ Dot.app"
   echo "正在构建 Mac 端（含健康日记和遥控）…"
   "$xc" -project "$project" -scheme TizzyQDotMac -configuration Release \
     -destination "platform=macOS,arch=$arch" -derivedDataPath "$build/Mac" \
     CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= ONLY_ACTIVE_ARCH=YES \
     build >"$build/mac.log" 2>&1 || fail 6 "Mac 构建失败。请在本机查看 .local-build/mac.log。"
-  [[ "$(plutil -extract CFBundleDisplayName raw -o - "$app/Contents/Info.plist")" == "TizzyQ Dot" ]] || fail 6 "Mac 应用名不符，请检查工程配置。"
-  codesign --verify --strict "$app" >>"$build/mac.log" 2>&1 || fail 6 "Mac 应用签名校验失败，请查看 .local-build/mac.log。"
+  verify_mac "$app" >>"$build/mac.log" 2>&1 || fail 6 "Mac 应用版本、标识、蓝牙说明或签名不符，请查看 .local-build/mac.log。"
   open "$app" || fail 6 "无法启动 Mac 接收端，请查看 .local-build/Mac/Build/Products/Release。"
-  echo "已请求打开 Mac 接收端。下次可直接双击 OpenMac.command。"
+  mac_status after || fail 6 "已请求启动，未能确认 Mac 端进程。请检查系统提示及菜单栏。"
+  echo "确认当前目录的 Mac 端 $app_version ($app_build) 已运行。请在菜单栏核对蓝牙和配对状态。"
 }
 if [[ "$mode" == --open ]]; then open_project; exit 0; fi
 if [[ "$mode" == --mac ]]; then mac_only; exit 0; fi
@@ -148,16 +144,18 @@ verify_pair() {
     }
   done
   local usage_key
-  for usage_key in NSMicrophoneUsageDescription NSSpeechRecognitionUsageDescription NSHealthShareUsageDescription NSHealthUpdateUsageDescription; do
+  for usage_key in NSBluetoothAlwaysUsageDescription NSMicrophoneUsageDescription NSSpeechRecognitionUsageDescription NSHealthShareUsageDescription NSHealthUpdateUsageDescription; do
     [[ -n "$(plutil -extract "$usage_key" raw -o - "$app/Info.plist")" ]] || {
       echo "iPhone Info.plist 缺少 $usage_key"
       return 1
     }
   done
-  [[ -n "$(plutil -extract NSMicrophoneUsageDescription raw -o - "$watch/Info.plist")" ]] || {
-    echo "Watch Info.plist 缺少 NSMicrophoneUsageDescription"
-    return 1
-  }
+  for usage_key in NSMicrophoneUsageDescription NSBluetoothAlwaysUsageDescription; do
+    [[ -n "$(plutil -extract "$usage_key" raw -o - "$watch/Info.plist")" ]] || {
+      echo "Watch Info.plist 缺少 $usage_key"
+      return 1
+    }
+  done
   case "$(plutil -extract WKApplication raw -o - "$watch/Info.plist" 2>/dev/null)" in
     true|YES|1) ;;
     *) echo "Watch Info.plist 缺少 WKApplication 声明。"; return 1 ;;
@@ -181,7 +179,22 @@ diagnose_install() {
     echo "请用数据线连接配对 iPhone，保持手表解锁并靠近，在 Xcode 中确认设备已就绪。"
   fi
 }
-app="$build/Phone/Build/Products/Debug-iphoneos/TizzyQDotPhone.app"
+if [[ "$mode" == --devices || "$mode" == --diagnose ]]; then
+  echo "Xcode 识别结果。未列出的手表请到 iPhone 的 Watch App 检查。"
+  status=0
+  for sdk in macosx iphoneos watchos; do
+    if version="$(xcrun --sdk "$sdk" --show-sdk-version 2>/dev/null)"; then
+      echo "$sdk SDK $version"
+    else
+      echo "请先在 Xcode 中安装 $sdk 平台。"
+      status=1
+    fi
+  done
+  echo "SDK 版本是编译环境，设备版本由 Xcode 另行报告。"
+  read_inventory --report || { echo "无法读取设备，请在 Xcode → Window → Devices and Simulators 检查配对。"; status=3; }
+  if [[ "$mode" == --diagnose ]]; then diagnose; fi
+  exit "$status"
+fi
 if [[ -n "$watch_kind" ]]; then
   source Support/WatchInstall.sh
   if [[ "$mode" == --verify-* ]]; then watch_verify_only; exit 0; fi
@@ -210,6 +223,8 @@ verify_feature() {
       fail 2 "检查未通过。请在本机查看 .local-build/$name.log。"
 }
 verify_feature health Shared/HealthReport.swift Tests/HealthTests.swift
+verify_feature health-access Phone/HealthAccess.swift Tests/HealthAccessTests.swift
+verify_feature conversations Shared/Dialogue.swift Shared/ConversationHistory.swift Tests/ConversationTests.swift
 verify_feature xem Shared/Dialogue.swift Phone/XEMClient.swift Tests/XEMTests.swift
 verify_feature activity Shared/ActivitySummary.swift Tests/ActivityTests.swift
 verify_feature workouts Shared/WorkoutRules.swift Tests/WorkoutTests.swift
@@ -267,23 +282,14 @@ certificate_teams() {
     done
   ) | sort -u || true
 }
-ensure_prefix
-team="$(sed -nE 's/^[[:space:]]*TEAM_ID[[:space:]]*=[[:space:]]*([^[:space:]]*)[[:space:]]*$/\1/p' Personal.xcconfig)"
-if [[ -n "$team" && ! "$team" =~ ^[A-Z0-9]{10}$ ]]; then fail 3 "请确认 Personal.xcconfig 仅含一个有效 TEAM_ID。"; fi
-if [[ -z "$team" ]] && ! grep -Eq 'DEVELOPMENT_TEAM = "?[A-Z0-9]{10}"?;' "$project/project.pbxproj"; then
-  team="$(certificate_teams)"
-  if [[ ! "$team" =~ ^[A-Z0-9]{10}$ ]]; then
-    manual
-    fail 3 "未能识别唯一的 Apple 开发团队。请手动选择，或在 Personal.xcconfig 中填写 TEAM_ID。"
-  fi
-fi
+prepare_identity
 
 echo "向 Xcode 请求自动开发签名并构建。Xcode 可能向 Apple 注册应用标识和设备。"
 log="$build/phone.log"
 if [[ -n "$watch_kind" ]]; then watch_prepare; fi
 "$xc" -project "$project" -scheme TizzyQDotPhone -configuration Debug \
   -destination "platform=iOS,id=$udid" -derivedDataPath "$build/Phone" \
-  -allowProvisioningUpdates -allowProvisioningDeviceRegistration TEAM_ID="$team" ONLY_ACTIVE_ARCH=NO build >"$log" 2>&1 || {
+  -allowProvisioningUpdates -allowProvisioningDeviceRegistration TEAM_ID="$team" BUNDLE_PREFIX="$prefix" ONLY_ACTIVE_ARCH=NO build >"$log" 2>&1 || {
     manual
     if grep -Eiq 'Unable to find a destination|ineligible destinations|device support files|developer disk image|is not available because|not supported by this version of Xcode' "$log"; then
       fail 4 "Xcode 未能准备真机目标。请用 --devices 检查设备，在 Xcode 等待 Prepare for Development 完成。若支持仍不足，可改用 Apple 芯片 Mac 和兼容的 Xcode 27.2。"
@@ -294,14 +300,18 @@ if [[ -n "$watch_kind" ]]; then watch_prepare; fi
     fail 4 "签名构建未完成。请检查 Apple 账户及开发团队。具体错误仅写入本机 .local-build/phone.log。"
   }
 verify_pair "$app" >>"$log" 2>&1 || fail 4 "签名应用缺少手表组件或标识不匹配，未安装。"
-codesign --verify --strict "$app/Watch/TizzyQDotWatch.app" >>"$log" 2>&1 &&
-  codesign --verify --strict "$app" >>"$log" 2>&1 ||
-  fail 4 "应用签名验证失败，未安装。请查看 .local-build/phone.log。"
+validate_signing "$udid" || fail 4 "应用签名、标识或描述文件验证失败，未安装。请核对原团队和设备注册。"
+[[ "$(read_inventory)" == "$candidate" ]] || fail 3 "iPhone 连接发生变化，已停止。请只连接目标手机后重试。"
 echo "正在将 TizzyQ Dot 安装到 iPhone…"
 xcrun devicectl device install app --device "$handle" "$app" >>"$log" 2>&1 || {
   manual
   diagnose_install "$log"
   fail 5 "iPhone 安装未完成。请确认设备已解锁，查看 .local-build/phone.log。"
 }
-echo "Xcode 已报告 iPhone 安装成功。尚未验证手表安装。"
+if ! phone_apps "$handle" verify 2>>"$log"; then
+  sleep 2
+  phone_apps "$handle" verify || fail 5 "系统已接受安装，但未核实 iPhone 上的新版本。请运行 --diagnose，不要先卸载。"
+fi
+save_identity
+echo "已核对 iPhone 安装成功，版本 $app_version ($app_build)。尚未验证手表安装。"
 if [[ -n "$watch_kind" ]]; then watch_finish; else watch_steps; fi

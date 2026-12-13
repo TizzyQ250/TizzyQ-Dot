@@ -21,6 +21,8 @@ final class LiveCall: ObservableObject {
     private var run: UUID?
     private var worker: Task<Void, Never>?
     private var opened = false
+    // Permission dialogs can briefly deactivate the scene before audio starts.
+    var preparingAudio: Bool { run != nil && !opened }
     private var pending = Data()
     private var skipAfterUnmute = false
     private var serial = 0

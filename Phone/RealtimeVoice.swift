@@ -10,15 +10,27 @@ import FoundationNetworking
 enum RealtimeVoice {
     static let voices = ["alloy", "ash", "ballad", "coral", "echo", "sage", "shimmer", "verse", "marin", "cedar"]
     static let limit = 110
-    static let model = "gpt-realtime-2.1-mini"
+    static let model = VoiceModels.liveOptions[0]
     private static let reader = Reader()
 
-    static func speech(_ text: String, voice: String, style: String, speed: Double, key: String) async throws -> Data {
-        let readout = try Readout(text: text, voice: voice, style: style, speed: speed)
-        guard (16...1024).contains(key.utf8.count), key.utf8.allSatisfy({ (33...126).contains(Int($0)) }) else {
+    static func request(key: String, model: String) throws -> URLRequest {
+        guard !key.lowercased().hasPrefix("sk-ant-"), (16...1024).contains(key.utf8.count),
+              key.utf8.allSatisfy({ (33...126).contains(Int($0)) }) else {
             throw AssistantIssue("请在 iPhone 检查 OpenAI 密钥。")
         }
-        return try await reader.read(readout, key: key)
+        guard VoiceModels.liveOptions.contains(model),
+              let url = URL(string: "wss://api.openai.com/v1/realtime?model=" + model) else {
+            throw AssistantIssue("请选择支持实时语音的通话模型。")
+        }
+        var request = URLRequest(url: url)
+        request.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
+        return request
+    }
+
+    static func speech(_ text: String, voice: String, style: String, speed: Double, key: String,
+                       model: String = RealtimeVoice.model) async throws -> Data {
+        let readout = try Readout(text: text, voice: voice, style: style, speed: speed)
+        return try await reader.read(readout, request: request(key: key, model: model))
     }
 
     private final class DirectOnly: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
@@ -32,7 +44,7 @@ enum RealtimeVoice {
     private actor Reader {
         private var busy = false
 
-        func read(_ readout: Readout, key: String) async throws -> Data {
+        func read(_ readout: Readout, request: URLRequest) async throws -> Data {
             try Task.checkCancellation()
             guard !busy else { throw AssistantIssue("正在合成另一段语音，请稍候。") }
             busy = true
@@ -45,9 +57,6 @@ enum RealtimeVoice {
             config.timeoutIntervalForRequest = 15
             config.timeoutIntervalForResource = 38
             let client = URLSession(configuration: config, delegate: DirectOnly(), delegateQueue: nil)
-            let url = URL(string: "wss://api.openai.com/v1/realtime?model=" + RealtimeVoice.model)!
-            var request = URLRequest(url: url)
-            request.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
             let socket = client.webSocketTask(with: request)
             socket.maximumMessageSize = Readout.maxEvent
             socket.resume()
@@ -89,8 +98,8 @@ enum RealtimeVoice {
                 })
             } catch {
                 try Task.checkCancellation()
-                if let issue = error as? AssistantIssue { throw issue }
-                throw AssistantIssue("实时语音连接失败或超时，请检查网络及 API 项目的权限。")
+                let status = (socket.response as? HTTPURLResponse)?.statusCode
+                throw AssistantIssue(LiveFailure.transport(error, status: status))
             }
         }
     }
@@ -150,7 +159,7 @@ enum RealtimeVoice {
             }
             switch type {
             case "error":
-                throw AssistantIssue("实时语音未能生成，请核对项目权限、额度与声音。")
+                throw LiveFailure.service(object["error"] as? Object)
             case "session.created":
                 guard phase == .opening else { throw malformed }
                 phase = .configuring
@@ -192,8 +201,12 @@ enum RealtimeVoice {
                 transcriptMatched = true
             case "response.done":
                 guard phase == .streaming, let response = object["response"] as? Object,
-                      response["id"] as? String == responseID,
-                      response["status"] as? String == "completed", audioDone, transcriptMatched else { throw malformed }
+                      response["id"] as? String == responseID else { throw malformed }
+                if response["status"] as? String == "failed" {
+                    let details = response["status_details"] as? Object
+                    throw LiveFailure.service(details?["error"] as? Object)
+                }
+                guard response["status"] as? String == "completed", audioDone, transcriptMatched else { throw malformed }
                 phase = .ended
                 return .finished(wave())
             default: break // Rate limits, item metadata and interim transcripts.
@@ -224,4 +237,75 @@ enum RealtimeVoice {
             return wav
         }
     }
+}
+
+/// Only return local copy. Never display a server message, URL, credentials,
+/// request ID, project excerpt, or a transcript included in an error body.
+enum LiveFailure {
+    static func transport(_ error: Error, status: Int?) -> String {
+        if let issue = error as? AssistantIssue { return issue.message }
+        switch status ?? 0 {
+        case 400, 422: return "实时连接参数未通过，请在「模型和声音」更换通话模型并核对该模型的权限。"
+        case 401: return key
+        case 403, 404: return access
+        case 429: return limit
+        case 500...599: return busy
+        case 300...399: return "实时连接发生重定向，已停止。请更换可信网络后重试。"
+        default: break
+        }
+        if let network = error as? URLError {
+            switch network.code {
+            case .notConnectedToInternet, .cannotFindHost, .cannotConnectToHost, .networkConnectionLost, .dnsLookupFailed:
+                return "iPhone 未能连接实时语音服务，请检查 Wi-Fi 或蜂窝网络后重新接通。"
+            case .timedOut: return "实时语音连接超时，请在网络稳定时重新接通。"
+            case .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasBadDate,
+                 .serverCertificateNotYetValid, .serverCertificateHasUnknownRoot:
+                return "无法验证实时服务的安全连接，请检查系统日期或更换可信网络。"
+            default: break
+            }
+        }
+        return "实时连接已断开，请检查 iPhone 网络和 OpenAI 项目权限，再重新接通。"
+    }
+
+    static func service(_ error: [String: Any]?) -> AssistantIssue {
+        let code = error?["code"] as? String ?? ""
+        let kind = error?["type"] as? String ?? ""
+        let param = error?["param"] as? String ?? ""
+        switch code {
+        case "invalid_api_key", "invalid_authentication", "invalid_token", "authentication_error":
+            return AssistantIssue(key)
+        case "insufficient_quota", "billing_hard_limit_reached", "billing_not_active":
+            return AssistantIssue("OpenAI API 余额或用量上限不足，请检查项目账单和预算。")
+        case "rate_limit_exceeded", "rate_limit_error": return AssistantIssue(limit)
+        case "model_not_found", "insufficient_permissions", "permission_denied", "unsupported_country_region_territory":
+            return AssistantIssue(param.contains("transcription") ? transcription : access)
+        case "server_error", "internal_server_error", "service_unavailable": return AssistantIssue(busy)
+        case "session_expired", "context_length_exceeded":
+            return AssistantIssue("本次实时会话已到上限，请重新接通。")
+        default: break
+        }
+        if kind == "authentication_error" { return AssistantIssue(key) }
+        if kind == "permission_error" { return AssistantIssue(access) }
+        if kind == "rate_limit_error" { return AssistantIssue(limit) }
+        if kind == "server_error" { return AssistantIssue(busy) }
+        if code == "invalid_voice" || code == "voice_not_found" || param.contains("voice") {
+            return AssistantIssue("所选实时音色不可用，请在 iPhone 换用 Marin 或 Cedar 后重试。")
+        }
+        if param.contains("transcription") {
+            return AssistantIssue(transcription)
+        }
+        if param.contains("turn_detection") {
+            return AssistantIssue("服务未接受停顿设置，请恢复默认的 650 毫秒再试。")
+        }
+        if kind == "invalid_request_error" {
+            return AssistantIssue("实时服务未接受本次设置，请换用内置音色并恢复默认停顿后重试。")
+        }
+        return AssistantIssue("本次实时通话未完成，请检查 OpenAI 项目权限后重新接通。")
+    }
+
+    private static let key = "OpenAI 身份验证失败，请在 iPhone 检查或更换 API 密钥。"
+    private static let transcription = "请核对 gpt-transcribe 权限，或在「模型和声音」关闭「我的实时字幕」后再试。"
+    private static let access = "请在「模型和声音」更换通话模型，并核对项目权限和所在地区的可用性。"
+    private static let limit = "实时语音请求过于频繁或超过 API 限额，请稍后重试并检查用量。"
+    private static let busy = "OpenAI 实时服务暂时繁忙，请稍后重新接通。"
 }

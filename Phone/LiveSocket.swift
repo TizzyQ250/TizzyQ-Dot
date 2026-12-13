@@ -8,80 +8,60 @@ enum LiveEvent: Equatable {
     case replyStarted, audio(Data), replyText(String), replyEnded, failed(String)
 }
 
-/// Only return local copy. Never display a server message, URL, credentials,
-/// request ID, project excerpt, or a transcript included in an error body.
-enum LiveFailure {
-    static func transport(_ error: Error, status: Int?) -> String {
-        if let issue = error as? AssistantIssue { return issue.message }
-        switch status ?? 0 {
-        case 401: return key
-        case 403, 404: return access
-        case 429: return limit
-        case 500...599: return busy
-        case 300...399: return "实时连接发生重定向，已停止。请更换可信网络后重试。"
-        default: break
-        }
-        if let network = error as? URLError {
-            switch network.code {
-            case .notConnectedToInternet, .cannotFindHost, .cannotConnectToHost, .networkConnectionLost, .dnsLookupFailed:
-                return "iPhone 未能连接实时语音服务，请检查 Wi-Fi 或蜂窝网络后重新接通。"
-            case .timedOut: return "实时语音连接超时，请在网络稳定时重新接通。"
-            case .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasBadDate,
-                 .serverCertificateNotYetValid, .serverCertificateHasUnknownRoot:
-                return "无法验证实时服务的安全连接，请检查系统日期或更换可信网络。"
-            default: break
+/// The settings check can only open and close a session. It has no microphone,
+/// audio append, project handoff, tool, or response generation interface.
+@MainActor protocol ProbeSocket: AnyObject {
+    var onEvent: ((LiveEvent) -> Void)? { get set }
+    func connect(key: String, voice: String, style: String, speed: Double, project: String,
+                 silenceMS: Int, options: VoiceModels) throws
+    func stop()
+}
+
+@MainActor final class VoiceProbe {
+    private let socket: ProbeSocket
+    private var started = false
+    private var finished = false
+
+    init(_ socket: ProbeSocket) { self.socket = socket }
+
+    func run(key: String, voice: String, style: String, speed: Double, silenceMS: Int,
+             options: VoiceModels, result: @escaping (String) -> Void) throws {
+        guard !started, !finished else { return }
+        started = true
+        let start = ProcessInfo.processInfo.systemUptime
+        socket.onEvent = { [weak self] event in
+            guard let self, !self.finished else { return }
+            self.stop()
+            switch event {
+            case .ready:
+                let ms = Int((ProcessInfo.processInfo.systemUptime - start) * 1000)
+                result("已连接 \(options.live)，服务已确认会话设置（\(ms) 毫秒）。测试已断开，未验证录音和播放。")
+            case .failed(let message): result(message)
+            default: result("实时服务返回了意外事件，测试已停止。")
             }
         }
-        return "实时连接已断开，请检查 iPhone 网络和 OpenAI 项目权限，再重新接通。"
+        do {
+            try socket.connect(key: key, voice: voice, style: style, speed: speed,
+                               project: "", silenceMS: silenceMS, options: options)
+        } catch {
+            stop()
+            throw error
+        }
     }
 
-    static func service(_ error: [String: Any]?) -> AssistantIssue {
-        let code = error?["code"] as? String ?? ""
-        let kind = error?["type"] as? String ?? ""
-        let param = error?["param"] as? String ?? ""
-        switch code {
-        case "invalid_api_key", "invalid_authentication", "invalid_token", "authentication_error":
-            return AssistantIssue(key)
-        case "insufficient_quota", "billing_hard_limit_reached", "billing_not_active":
-            return AssistantIssue("OpenAI API 余额或用量上限不足，请检查项目账单和预算。")
-        case "rate_limit_exceeded", "rate_limit_error": return AssistantIssue(limit)
-        case "model_not_found", "insufficient_permissions", "permission_denied", "unsupported_country_region_territory":
-            return AssistantIssue(access)
-        case "server_error", "internal_server_error", "service_unavailable": return AssistantIssue(busy)
-        case "session_expired", "context_length_exceeded":
-            return AssistantIssue("本次实时会话已到上限，请重新接通。")
-        default: break
-        }
-        if kind == "authentication_error" { return AssistantIssue(key) }
-        if kind == "permission_error" { return AssistantIssue(access) }
-        if kind == "rate_limit_error" { return AssistantIssue(limit) }
-        if kind == "server_error" { return AssistantIssue(busy) }
-        if code == "invalid_voice" || code == "voice_not_found" || param.contains("voice") {
-            return AssistantIssue("所选实时音色不可用，请在 iPhone 换用 Marin 或 Cedar 后重试。")
-        }
-        if param.contains("transcription") {
-            return AssistantIssue("实时字幕配置未通过，请检查 OpenAI 项目是否能使用 gpt-transcribe。")
-        }
-        if param.contains("turn_detection") {
-            return AssistantIssue("服务未接受停顿设置，请恢复默认的 650 毫秒再试。")
-        }
-        if kind == "invalid_request_error" {
-            return AssistantIssue("实时服务未接受本次设置，请换用内置音色并恢复默认停顿后重试。")
-        }
-        return AssistantIssue("本次实时通话未完成，请检查 OpenAI 项目权限后重新接通。")
+    func stop() {
+        guard !finished else { return }
+        finished = true
+        socket.onEvent = nil
+        if started { socket.stop() }
     }
-
-    private static let key = "OpenAI 身份验证失败，请在 iPhone 检查或更换 API 密钥。"
-    private static let access = "当前项目无法访问实时语音，请检查模型权限和所在地区的可用性。"
-    private static let limit = "实时语音请求过于频繁或超过 API 限额，请稍后重试并检查用量。"
-    private static let busy = "OpenAI 实时服务暂时繁忙，请稍后重新接通。"
 }
 
 /// Realtime WebSocket for one foreground, explicitly started iPhone conversation.
 /// No history import, external tools, retries, disk cache or microphone access here.
 /// https://developers.openai.com/api/docs/guides/realtime-conversations/
 /// https://developers.openai.com/api/docs/guides/realtime-vad/
-@MainActor final class LiveSocket {
+@MainActor final class LiveSocket: ProbeSocket {
     var onEvent: ((LiveEvent) -> Void)?
     private var client: URLSession?
     private var socket: URLSessionWebSocketTask?
@@ -113,12 +93,12 @@ enum LiveFailure {
         client?.invalidateAndCancel()
     }
 
-    func connect(key: String, voice: String, style: String, speed: Double, project: String = "", silenceMS: Int = 650) throws {
+    func connect(key: String, voice: String, style: String, speed: Double, project: String = "",
+                 silenceMS: Int = 650, options: VoiceModels = .load()) throws {
         guard socket == nil else { throw AssistantIssue("已有实时会话，请先结束通话。") }
-        guard (16...1024).contains(key.utf8.count), key.utf8.allSatisfy({ (33...126).contains(Int($0)) }) else {
-            throw AssistantIssue("请先在 iPhone 配置有效的 OpenAI API 密钥。")
-        }
-        wire = try LiveWire(voice: voice, style: style, speed: speed, project: project, silenceMS: silenceMS)
+        let request = try RealtimeVoice.request(key: key, model: options.live)
+        wire = try LiveWire(voice: voice, style: style, speed: speed, project: project,
+                            silenceMS: silenceMS, captions: options.captions)
         let config = URLSessionConfiguration.ephemeral
         config.urlCache = nil
         config.httpShouldSetCookies = false
@@ -127,9 +107,6 @@ enum LiveFailure {
         config.timeoutIntervalForRequest = 20
         config.timeoutIntervalForResource = 610
         let session = URLSession(configuration: config, delegate: DirectOnly(), delegateQueue: nil)
-        let url = URL(string: "wss://api.openai.com/v1/realtime?model=" + RealtimeVoice.model)!
-        var request = URLRequest(url: url)
-        request.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
         let active = session.webSocketTask(with: request)
         active.maximumMessageSize = LiveWire.maxEvent
         socket = active
@@ -307,6 +284,7 @@ struct LiveWire {
         var ended = false
     }
     private let settings: String
+    private let captions: Bool
     private var excerpt: String?
     private let itemID = "item_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(22)
     private var phase = Phase.opening
@@ -327,7 +305,9 @@ struct LiveWire {
     private var truncateIfLate = Set<String>()
     var ready: Bool { phase == .active }
 
-    init(voice: String, style: String, speed: Double, project: String = "", silenceMS: Int = 650) throws {
+    init(voice: String, style: String, speed: Double, project: String = "",
+         silenceMS: Int = 650, captions: Bool = true) throws {
+        self.captions = captions
         let selected = String(project.trimmingCharacters(in: .whitespacesAndNewlines).prefix(2000))
         guard selected.utf8.count <= 24576 else { throw AssistantIssue("项目资料过长，请精简后再试。") }
         excerpt = selected.isEmpty ? nil : selected
@@ -342,8 +322,8 @@ struct LiveWire {
         let pause = [420, 650, 1000].contains(silenceMS) ? silenceMS : 650
         let vad: JSON = ["type": "server_vad", "threshold": 0.50, "prefix_padding_ms": 300,
                          "silence_duration_ms": pause, "create_response": true, "interrupt_response": true]
-        let mic: JSON = ["format": format, "turn_detection": vad,
-                         "transcription": ["model": "gpt-transcribe", "language": "zh"]]
+        var mic: JSON = ["format": format, "turn_detection": vad, "transcription": NSNull()]
+        if captions { mic["transcription"] = ["model": VoiceModels.transcriber, "language": "zh"] }
         let speaker: JSON = ["format": format, "voice": chosen, "speed": min(1.5, max(0.75, speed))]
         let session: JSON = [
             "type": "realtime", "output_modalities": ["audio"], "max_output_tokens": 1024,
@@ -374,7 +354,7 @@ struct LiveWire {
         return s
     }
 
-    private static func validConfig(_ session: JSON) -> Bool {
+    private func validConfig(_ session: JSON) -> Bool {
         func pcm(_ side: JSON) -> Bool {
             guard let format = side["format"] as? JSON else { return false }
             return format["type"] as? String == "audio/pcm" && format["rate"] as? Int == 24000
@@ -384,9 +364,13 @@ struct LiveWire {
               let vad = mic["turn_detection"] as? JSON,
               vad["type"] as? String == "server_vad",
               vad["create_response"] as? Bool == true, vad["interrupt_response"] as? Bool == true,
-              let transcription = mic["transcription"] as? JSON,
-              transcription["model"] as? String == "gpt-transcribe" else { return false }
-        return pcm(mic) && pcm(speaker)
+              pcm(mic), pcm(speaker) else { return false }
+        if !captions { return mic["transcription"] == nil || mic["transcription"] is NSNull }
+        guard let transcription = mic["transcription"] as? JSON,
+              let model = transcription["model"] as? String else { return false }
+        // The service may resolve a requested alias to a dated snapshot.
+        return model == VoiceModels.transcriber ||
+            model.range(of: #"^gpt-transcribe-[0-9]{4}-[0-9]{2}-[0-9]{2}\z"#, options: .regularExpression) != nil
     }
 
     private mutating func cancel(_ id: String) throws -> String {
@@ -447,7 +431,7 @@ struct LiveWire {
         }
         if type == "session.updated" {
             guard phase == .configuring, let session = event["session"] as? JSON,
-                  Self.validConfig(session) else { throw AssistantIssue("服务未确认实时语音和字幕设置。") }
+                  validConfig(session) else { throw AssistantIssue("服务未确认实时语音和字幕设置。") }
             if let selected = excerpt {
                 excerpt = nil
                 phase = .seeding
@@ -500,7 +484,7 @@ struct LiveWire {
         case "conversation.item.input_audio_transcription.delta",
              "conversation.item.input_audio_transcription.completed",
              "conversation.item.input_audio_transcription.failed":
-            guard let userID, event["item_id"] as? String == userID, !finalInput else { return nil }
+            guard captions, let userID, event["item_id"] as? String == userID, !finalInput else { return nil }
             if type.hasSuffix(".failed") {
                 // A transcription failure need not discard a valid voice answer.
                 finalInput = true

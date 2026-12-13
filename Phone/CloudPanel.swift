@@ -37,6 +37,7 @@ struct CloudPanel: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var phase
+    @State private var showWeb = false
     @State private var showDot = false
     @State private var opening = false
     @State private var failedToOpen = false
@@ -110,11 +111,12 @@ struct CloudPanel: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            Button { launch("https://chatgpt.com/") } label: {
-                Label("登录或打开 ChatGPT", systemImage: "arrow.up.right.square")
+            Button { showWeb = true } label: {
+                Label("ChatGPT 网页 · 登录与历史", systemImage: "safari")
                     .frame(maxWidth: .infinity, minHeight: 32)
             }
             .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
+            .sheet(isPresented: $showWeb) { ChatGPTWebPanel() }
             HStack(spacing: 10) {
                 Button { showDot = true } label: {
                     Label("原生 Dot", systemImage: "phone.bubble.fill")

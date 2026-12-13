@@ -86,6 +86,11 @@ struct PhoneCloud {
         return try ModelCatalog.candidates(from: data)
     }
 
+    func voiceModels() async throws -> Set<String> {
+        let data = try await request("models", json: nil, audio: false)
+        return try ModelCatalog.voiceCandidates(from: data)
+    }
+
     func ask(_ raw: String, history: [ChatTurn], project: String = "") async throws -> ChatTurn {
         let q = try PromptRules.question(raw)
         let web = PromptRules.isWeb(q)
@@ -210,8 +215,8 @@ struct PhoneCloud {
     }
 
     func speech(_ text: String, voice: String, style: String = "轻快",
-                speed: Double = 1.0, realtime: Bool = false) async throws -> Data {
-        guard PromptRules.acceptsVoice(voice), voice != "system",
+                speed: Double = 1.0, realtime: Bool = false, options: VoiceModels = .load()) async throws -> Data {
+        guard options.valid, PromptRules.acceptsVoice(voice), voice != "system",
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw AssistantIssue("请选择有效的 AI 音色和朗读文本。")
         }
@@ -219,19 +224,22 @@ struct PhoneCloud {
         guard validKey else { throw AssistantIssue("请先配置有效的 API 密钥。") }
         if realtime {
             #if os(iOS)
-            return try await RealtimeVoice.speech(String(text.prefix(RealtimeVoice.limit)), voice: voice, style: style, speed: rate, key: apiKey)
+            return try await RealtimeVoice.speech(String(text.prefix(RealtimeVoice.limit)), voice: voice, style: style, speed: rate, key: apiKey, model: options.live)
             #else
             throw AssistantIssue("请在 iPhone 上使用 Realtime 语音。")
             #endif
         }
+        guard options.permitsTTS(voice) else {
+            throw AssistantIssue("当前朗读模型不支持该声音，请改选 Coral 或更换朗读模型。")
+        }
         let reference: Any
         if PromptRules.isCustomVoice(voice) { reference = ["id": voice] }
         else { reference = voice }
-        let json: [String: Any] = [
-            "model": "gpt-4o-mini-tts", "input": String(text.prefix(260)), "voice": reference,
-            "response_format": "mp3", "speed": rate,
-            "instructions": ModelCatalog.voicePrompt(style)
+        var json: [String: Any] = [
+            "model": options.tts, "input": String(text.prefix(260)), "voice": reference,
+            "response_format": "mp3", "speed": rate
         ]
+        if options.supportsInstructions { json["instructions"] = ModelCatalog.voicePrompt(style) }
         return try await request("audio/speech", json: json, audio: true)
     }
 

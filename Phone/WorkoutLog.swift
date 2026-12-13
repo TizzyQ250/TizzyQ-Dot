@@ -81,15 +81,17 @@ private final class WorkoutStore {
         guard UIApplication.shared.isProtectedDataAvailable else { throw Issue.locked }
     }
 
-    func recent() async throws -> [WorkoutRow] {
-        try checkAccess()
+    func recent() async throws -> (rows: [WorkoutRow], limited: Bool) {
         // Authorization completion says nothing about whether the user granted
         // read access. Never use authorizationStatus(for:) to guess that.
-        try await health.requestAuthorization(toShare: [], read: [HKObjectType.workoutType()])
-        try checkAccess()
-        try Task.checkCancellation()
+        let type = HKObjectType.workoutType()
+        let bounds = try await HealthAccess.authorize([type], in: health)
         let now = Date()
-        let start = Calendar.current.date(byAdding: .day, value: -30, to: now)
+        guard let month = Calendar.current.date(byAdding: .day, value: -30, to: now) else {
+            throw HealthAccessIssue.invalid
+        }
+        let start = max(bounds[type] ?? month, month)
+        guard start < now else { throw HealthAccessIssue.limited }
         let range = HKQuery.predicateForSamples(withStart: start, end: now, options: [.strictStartDate, .strictEndDate])
         let query = HKSampleQueryDescriptor<HKWorkout>(
             predicates: [.workout(range)],
@@ -97,8 +99,8 @@ private final class WorkoutStore {
             limit: 50
         )
         let rows = try await query.result(for: health)
-        try checkAccess()
-        return rows.map(WorkoutRow.init)
+        try HealthAccess.checkDevice()
+        return (rows.map(WorkoutRow.init), start > month)
     }
 
     // The caller must present and confirm the immutable entry before requesting
@@ -253,21 +255,22 @@ struct WorkoutLog: View {
     }
 
     private func read() {
-        guard !busy else { return }
+        guard phase == .active, !busy else { return }
         editing = false
         clearReads()
         readTask = Task { @MainActor in
             defer { if !Task.isCancelled { readTask = nil } }
             do {
-                let items = try await WorkoutStore.shared.recent()
-                guard !Task.isCancelled else { return }
+                let (items, limited) = try await WorkoutStore.shared.recent()
+                guard !Task.isCancelled, phase != .background else { return }
                 rows = items
                 readNote = rows.isEmpty
-                    ? "没有读到记录。可能近期没有训练、手表还没同步，或未开放读取权限。请在「健康」中核对权限。"
+                    ? HealthAccessIssue.noRecords.text
                     : "已读取 \(rows.count) 条，见下方近期运动。"
+                if limited { readNote += " " + HealthAccessIssue.limited.text }
             } catch {
                 guard !Task.isCancelled else { return }
-                readNote = "暂时无法读取。请解锁 iPhone，检查健康访问权限和应用签名。"
+                readNote = HealthAccessIssue.classify(error).text
             }
         }
     }
@@ -315,6 +318,10 @@ struct WorkoutLog: View {
                 writeNote = returnedSample
                     ? "已写入 Apple 健康。点「读取最近 30 天」可刷新列表。"
                     : "Apple 健康已保存记录。解锁后再查看，请勿重复写入。"
+            } catch WorkoutStore.Issue.locked {
+                writeNote = HealthAccessIssue.locked.text
+            } catch WorkoutStore.Issue.unavailable {
+                writeNote = HealthAccessIssue.unavailable.text
             } catch WorkoutStore.Issue.duplicate {
                 writeNote = "这次运动已提交过，请先在「健康」中核对。"
             } catch WorkoutStore.Issue.writeDenied {

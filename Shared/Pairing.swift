@@ -13,11 +13,14 @@ struct Pairing {
     var commitment: Data { Self.commit(publicKey) }
     static func commit(_ key: Data) -> Data { Data(SHA256.hash(data: key)) }
 
-    func establish(peer: Data, onMac: Bool) throws -> Channel {
+    func establish(peer: Data, onMac: Bool, kind: RemoteKind = .legacy) throws -> Channel {
         let other = try Curve25519.KeyAgreement.PublicKey(rawRepresentation: peer)
         guard peer != publicKey else { throw PairError.invalid }
         let shared = try secret.sharedSecretFromKeyAgreement(with: other)
-        let transcript = onMac ? peer + publicKey : publicKey + peer
+        var transcript = onMac ? peer + publicKey : publicKey + peer
+        // Changing a declared role in transit changes the code and both keys.
+        // A device label is self-reported. It never grants control by itself.
+        if kind != .legacy { transcript.append(kind.rawValue) }
         func derive(_ purpose: String) -> SymmetricKey {
             shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: transcript,
                 sharedInfo: Data("WristPad/1/\(purpose)".utf8), outputByteCount: 32)

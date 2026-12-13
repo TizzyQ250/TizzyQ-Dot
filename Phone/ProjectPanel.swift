@@ -1,51 +1,5 @@
 import SwiftUI
-import Security
 import UniformTypeIdentifiers
-
-// A link is a bookmark, never a credential or an authentication session.
-// Only tap-to-save writes to this device-only, non-syncing Keychain item.
-private enum DotBookmark {
-    private static var query: [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: (Bundle.main.bundleIdentifier ?? "TizzyQDot") + ".bookmark",
-         kSecAttrAccount as String: "ChatGPT.Dot.Link"]
-    }
-
-    static func load() throws -> URL? {
-        var q = query
-        q[kSecReturnData as String] = true
-        q[kSecMatchLimit as String] = kSecMatchLimitOne
-        var value: CFTypeRef?
-        let code = SecItemCopyMatching(q as CFDictionary, &value)
-        if code == errSecItemNotFound { return nil }
-        guard code == errSecSuccess, let bytes = value as? Data,
-              let text = String(data: bytes, encoding: .utf8),
-              let url = ProjectContext.dotURL(text) else {
-            throw ProjectContext.Issue("读取已存入口失败。请解锁手机后再试，或移除旧入口。")
-        }
-        return url
-    }
-
-    static func save(_ url: URL) throws {
-        guard let safe = ProjectContext.dotURL(url.absoluteString) else { throw ProjectContext.Issue("请检查链接。") }
-        let values: [String: Any] = [
-            kSecValueData as String: Data(safe.absoluteString.utf8),
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        ]
-        var result = SecItemUpdate(query as CFDictionary, values as CFDictionary)
-        if result == errSecItemNotFound {
-            result = SecItemAdd(query.merging(values) { _, new in new } as CFDictionary, nil)
-        }
-        guard result == errSecSuccess else { throw ProjectContext.Issue("保存失败，请解锁手机后重试。") }
-    }
-
-    static func clear() throws {
-        let code = SecItemDelete(query as CFDictionary)
-        guard code == errSecSuccess || code == errSecItemNotFound else {
-            throw ProjectContext.Issue("暂时无法移除入口，请解锁手机后重试。")
-        }
-    }
-}
 
 @MainActor
 struct ProjectPanel: View {

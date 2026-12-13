@@ -6,6 +6,19 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		CC6290E02E1651E182DB6ACE /* Pairing.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1FE4CF5E003D6B2CE2172FE /* Pairing.swift */; };
+		2A8063A743A239889DBB1683 /* Protocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CA87940C38504E757FD9EDC /* Protocol.swift */; };
+		9B509AF0CFB0C10234E9FF58 /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E46542FA2C75251E7CCD4B0 /* WatchLink.swift */; };
+		865AB8C242933513F42FB8FE /* ProjectContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C1BF32B9FC57531DCD0EE5F /* ProjectContext.swift */; };
+		CCC488E379EDFDF9E20E341B /* MacConversations.swift in Sources */ = {isa = PBXBuildFile; fileRef = A48B9CA86D4A53F6C888A5AF /* MacConversations.swift */; };
+		5DF4C7A66DA4DD29DCCEA40E /* ChatGPTWebPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AFD8F4126C5C5F5E655DC18 /* ChatGPTWebPanel.swift */; };
+		904F817E5F8736D214E07D42 /* ChatGPTWebPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AFD8F4126C5C5F5E655DC18 /* ChatGPTWebPanel.swift */; };
+		CE456B481155B8897B605CD7 /* ConversationHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 765793DF7364A418B2651CC5 /* ConversationHistory.swift */; };
+		00CA3A029F7E5EE6AC0D611C /* ConversationHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 765793DF7364A418B2651CC5 /* ConversationHistory.swift */; };
+		7F780F020056E2D151DA2801 /* ConversationShelf.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2A76BA5E926F089AB569CB /* ConversationShelf.swift */; };
+		8B11910A748A5425A1F9A65B /* MacLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F50F9D1205539142BE54E68 /* MacLink.swift */; };
+		0B9E1D39C38D9AD769EE2113 /* VoiceCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12D671C09E34CCDCDB201669 /* VoiceCheck.swift */; };
+		7721AFEFDCCDB5F298D6909D /* HealthAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCAFBBD1F4912B14AA39DA8F /* HealthAccess.swift */; };
 		20700790AF879E1D3DD1826A /* XEMView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F771F1D69FE84252CE6F5FC /* XEMView.swift */; };
 		C3B1581B22E3B52D201FA923 /* XEMClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C8529662B2784E6B5F28BA2 /* XEMClient.swift */; };
 		F9E4AA174623629E50EF1A21 /* XEMPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB886E5467058FE1FEE5562F /* XEMPanel.swift */; };
@@ -175,6 +188,13 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A48B9CA86D4A53F6C888A5AF /* MacConversations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacConversations.swift; sourceTree = "<group>"; };
+		0AFD8F4126C5C5F5E655DC18 /* ChatGPTWebPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatGPTWebPanel.swift; sourceTree = "<group>"; };
+		765793DF7364A418B2651CC5 /* ConversationHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationHistory.swift; sourceTree = "<group>"; };
+		FB2A76BA5E926F089AB569CB /* ConversationShelf.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationShelf.swift; sourceTree = "<group>"; };
+		9F50F9D1205539142BE54E68 /* MacLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacLink.swift; sourceTree = "<group>"; };
+		12D671C09E34CCDCDB201669 /* VoiceCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceCheck.swift; sourceTree = "<group>"; };
+		DCAFBBD1F4912B14AA39DA8F /* HealthAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthAccess.swift; sourceTree = "<group>"; };
 		3F771F1D69FE84252CE6F5FC /* XEMView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XEMView.swift; sourceTree = "<group>"; };
 		8C8529662B2784E6B5F28BA2 /* XEMClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XEMClient.swift; sourceTree = "<group>"; };
 		BB886E5467058FE1FEE5562F /* XEMPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XEMPanel.swift; sourceTree = "<group>"; };
@@ -381,6 +401,8 @@
 				35B7AAA9C528CFBF27E8E785 /* LiveCall.swift */,
 				9A85FE63AE43D66A1D7C235F /* LiveAudio.swift */,
 				B588C17AFC7E7C417805C3F2 /* HealthReport.swift */,
+				0AFD8F4126C5C5F5E655DC18 /* ChatGPTWebPanel.swift */,
+				765793DF7364A418B2651CC5 /* ConversationHistory.swift */,
 				3F0A6281B4A709059DD15B20 /* ActivitySummary.swift */,
 				003EB597F10612B323BAB8EC /* WorkoutRules.swift */,
 				3771CC7E1A3ADFDA2C640526 /* AppName.plist */,
@@ -426,6 +448,10 @@
 				0868178E81AA2279E413D456 /* ImageStudio.swift */,
 				5882C6808BFA310C71D6E501 /* ImageService.swift */,
 				356C2B44DE94B1D9F2273390 /* HealthPanel.swift */,
+				FB2A76BA5E926F089AB569CB /* ConversationShelf.swift */,
+				9F50F9D1205539142BE54E68 /* MacLink.swift */,
+				12D671C09E34CCDCDB201669 /* VoiceCheck.swift */,
+				DCAFBBD1F4912B14AA39DA8F /* HealthAccess.swift */,
 				8C8529662B2784E6B5F28BA2 /* XEMClient.swift */,
 				BB886E5467058FE1FEE5562F /* XEMPanel.swift */,
 				2EF2BD509C87CDD7F85C391E /* ActivityReportView.swift */,
@@ -443,6 +469,7 @@
 			isa = PBXGroup;
 			children = (
 				4428BE07877092FC57C35BAE /* HealthDesk.swift */,
+				A48B9CA86D4A53F6C888A5AF /* MacConversations.swift */,
 				69A5CA832DDD03AD6B225B0D /* ReceiverApp.swift */,
 				6F62EFB8C4CE05D3F525712F /* MacInput.swift */,
 				1EA9F5EE9477BD1E0EFB0242 /* Receiver.swift */,
@@ -621,6 +648,15 @@
 				6D499501AB3FF89FA2CBC71E /* LiveCall.swift in Sources */,
 				F9AA857CBB9B973A2A62E432 /* LiveProtocol.swift in Sources */,
 				B8C89E70B0717C48BBD61352 /* HealthPanel.swift in Sources */,
+				CC6290E02E1651E182DB6ACE /* Pairing.swift in Sources */,
+				2A8063A743A239889DBB1683 /* Protocol.swift in Sources */,
+				9B509AF0CFB0C10234E9FF58 /* WatchLink.swift in Sources */,
+				904F817E5F8736D214E07D42 /* ChatGPTWebPanel.swift in Sources */,
+				00CA3A029F7E5EE6AC0D611C /* ConversationHistory.swift in Sources */,
+				7F780F020056E2D151DA2801 /* ConversationShelf.swift in Sources */,
+				8B11910A748A5425A1F9A65B /* MacLink.swift in Sources */,
+				0B9E1D39C38D9AD769EE2113 /* VoiceCheck.swift in Sources */,
+				7721AFEFDCCDB5F298D6909D /* HealthAccess.swift in Sources */,
 				C3B1581B22E3B52D201FA923 /* XEMClient.swift in Sources */,
 				F9E4AA174623629E50EF1A21 /* XEMPanel.swift in Sources */,
 				450BC646C738FF0EFD8085EB /* ActivityReportView.swift in Sources */,
@@ -671,6 +707,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				E33F34AF57B8C40533E37857 /* HealthDesk.swift in Sources */,
+				865AB8C242933513F42FB8FE /* ProjectContext.swift in Sources */,
+				CCC488E379EDFDF9E20E341B /* MacConversations.swift in Sources */,
+				5DF4C7A66DA4DD29DCCEA40E /* ChatGPTWebPanel.swift in Sources */,
+				CE456B481155B8897B605CD7 /* ConversationHistory.swift in Sources */,
 				D1960D0A5326E9A7A986B3F5 /* HealthReport.swift in Sources */,
 				E9545AB79B240E5F8D35EA0D /* Dialogue.swift in Sources */,
 				4DC3B1C21FC02947E945EAA5 /* Intelligence.swift in Sources */,
@@ -700,7 +740,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 9;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "TizzyQ Dot";
 				INFOPLIST_KEY_CFBundleName = "TizzyQ Dot";
@@ -716,7 +756,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 3.4.0;
+				MARKETING_VERSION = 3.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).WristPad";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -732,7 +772,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 9;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "TizzyQ Dot";
 				INFOPLIST_KEY_CFBundleName = "TizzyQ Dot";
@@ -748,7 +788,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 3.4.0;
+				MARKETING_VERSION = 3.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).WristPad";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -765,7 +805,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 9;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "TizzyQ Dot";
 				INFOPLIST_KEY_CFBundleName = "TizzyQ Dot";
@@ -780,7 +820,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 3.4.0;
+				MARKETING_VERSION = 3.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).WristPad.watchkitapp";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -795,7 +835,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 9;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "TizzyQ Dot";
 				INFOPLIST_KEY_CFBundleName = "TizzyQ Dot";
@@ -810,7 +850,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 3.4.0;
+				MARKETING_VERSION = 3.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).WristPad.watchkitapp";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -826,7 +866,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 9;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -834,13 +874,13 @@
 				INFOPLIST_KEY_CFBundleName = "TizzyQ Dot";
 				INFOPLIST_FILE = Shared/AppName.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "通过蓝牙接收你在这台 Mac 上批准的 Apple Watch 发来的鼠标和翻页操作。";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "通过蓝牙接收你在这台 Mac 上批准的 iPhone 或 Apple Watch 发来的鼠标和翻页操作。";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 3.4.0;
+				MARKETING_VERSION = 3.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).WristPad.mac";
 				PRODUCT_NAME = "TizzyQ Dot";
 				SDKROOT = macosx;
@@ -852,7 +892,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 9;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -860,13 +900,13 @@
 				INFOPLIST_KEY_CFBundleName = "TizzyQ Dot";
 				INFOPLIST_FILE = Shared/AppName.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "通过蓝牙接收你在这台 Mac 上批准的 Apple Watch 发来的鼠标和翻页操作。";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "通过蓝牙接收你在这台 Mac 上批准的 iPhone 或 Apple Watch 发来的鼠标和翻页操作。";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 3.4.0;
+				MARKETING_VERSION = 3.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).WristPad.mac";
 				PRODUCT_NAME = "TizzyQ Dot";
 				SDKROOT = macosx;

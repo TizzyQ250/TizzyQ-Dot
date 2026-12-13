@@ -36,6 +36,7 @@ struct LiveView: View {
     private let lilac = Style.lavender
     #else
     @ObservedObject private var bridge: PhoneBridge
+    @State private var checkingVoice = false
     init(bridge: PhoneBridge) {
         self.bridge = bridge
         _call = StateObject(wrappedValue: LiveCall(bridge: bridge))
@@ -107,12 +108,21 @@ struct LiveView: View {
         }
         .onChange(of: scene) { _, value in
             // Permission prompts can transiently mark the app inactive during setup.
-            if value == .background || (value == .inactive && call.phase != .connecting) {
+            if running && (value == .background || (value == .inactive && !call.preparingAudio)) {
                 stop()
             }
         }
         .onChange(of: dimmed) { _, value in if value { stop() } }
         #if os(iOS)
+        .sheet(isPresented: $checkingVoice) {
+            NavigationStack {
+                VoiceCheck(bridge: bridge).toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("完成") { checkingVoice = false }
+                    }
+                }
+            }
+        }
         .onChange(of: bridge.projectText) { _, _ in stop() }
         .onChange(of: bridge.watchCalling) { _, active in
             if active { hangUp() }
@@ -388,6 +398,8 @@ struct LiveView: View {
                 .foregroundStyle(call.phase == .failed ? Color.orange : Color.secondary)
         } else if call.phase == .failed {
             Text("请检查 iPhone 的网络、OpenAI 密钥和麦克风权限。")
+        } else if call.phase == .connecting {
+            Text("正在准备麦克风和通话，请保持在前台。")
         } else if call.phase == .listening && !call.muted {
             Text("可以直接说话。")
         } else if call.phase == .speaking {
@@ -399,6 +411,10 @@ struct LiveView: View {
             #if os(watchOS)
             Text("也可以回首页点麦克风，选听写后发送文字。")
             #else
+            Button { checkingVoice = true } label: {
+                Label("语音自检", systemImage: "stethoscope")
+            }
+            .buttonStyle(.bordered)
             Text("也可以回首页点「听写」，修改识别内容后发送。")
             #endif
         }

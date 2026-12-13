@@ -1,5 +1,8 @@
 import AVFoundation
 import Foundation
+#if os(iOS) && canImport(UIKit)
+import UIKit
+#endif
 
 /// Foreground duplex audio only. The caller controls network access, visibility
 /// and user consent. Both boundaries carry raw little-endian signed PCM16, mono.
@@ -40,6 +43,9 @@ final class LiveAudio {
     private var scheduled = 0
     private var heard = 0
     private var lastInput = 0.0
+    private var captured = false
+    private var verifyingInput = false
+    private var recoveredInput = false
     private var lastOutput = 0.0
     private var monitor: Task<Void, Never>?
     private var waiter: CheckedContinuation<Bool, Error>?
@@ -47,7 +53,11 @@ final class LiveAudio {
     private static weak var owner: LiveAudio?
     private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
-    func start() async throws {
+    static var occupied: Bool { owner != nil }
+
+    /// localProbe is only used by the separately confirmed iPhone self-test.
+    /// It never publishes packets, starts a watchdog or keeps the session open.
+    func start(localProbe: Bool = false) async throws {
         try Task.checkCancellation()
         guard run == nil, Self.owner == nil else { throw AssistantIssue("已有实时语音在使用麦克风。") }
         let token = UUID()
@@ -58,16 +68,55 @@ final class LiveAudio {
                 throw AssistantIssue("请在系统隐私设置中允许 TizzyQ Dot 使用麦克风。")
             }
             try check(token)
-            try await openGraph(token)
+            #if os(iOS) && canImport(UIKit)
+            // A permission sheet can still be dismissing on first launch. The
+            // recorder and API session must both start in the foreground.
+            for _ in 0..<30 where UIApplication.shared.applicationState == .inactive {
+                try await Task.sleep(nanoseconds: 100_000_000)
+                try check(token)
+            }
+            guard UIApplication.shared.applicationState == .active else {
+                throw AssistantIssue("请回到 TizzyQ Dot 前台后再接通。")
+            }
+            #endif
+            recoveredInput = false
+            try await openGraph(token, localProbe: localProbe)
             try check(token)
+            if localProbe { stop(); return }
             lastInput = now
             monitor = Task { @MainActor [weak self] in
                 while !Task.isCancelled {
                     do { try await Task.sleep(nanoseconds: 1_000_000_000) } catch { return }
                     guard let self, self.run == token else { return }
-                    if !self.hardware.running || self.now - self.lastInput > 4 ||
-                        (self.playing && self.now - self.lastOutput > 4) {
-                        self.fail(token, "音频设备没有响应，请检查麦克风与扬声器后重连。")
+                    if !self.hardware.running {
+                        self.fail(token, "系统已停止通话音频。请结束其他通话，连接好耳机后重新接通。")
+                        return
+                    }
+                    // Some Bluetooth routes delay or omit dataPlayedBack.
+                    // Only local player time past the output latency may stand
+                    // in for a missing receipt. Network timing is irrelevant.
+                    if self.playing && self.now - self.lastOutput >= 0.75 {
+                        self.reconcilePlaybackClock()
+                    }
+                    if self.playing && self.now - self.lastOutput > 4 {
+                        self.fail(token, "扬声器播放停滞。请检查音量及蓝牙输出，或改用手机扬声器后重连。")
+                        return
+                    }
+                    if self.now - self.lastInput > 4 {
+                        #if os(iOS) && canImport(UIKit)
+                        // One short local repair only. Do not reactivate an
+                        // interrupted session, change routes, replay a pending
+                        // reply, reconnect the socket, or request permission.
+                        if self.captured && !self.recoveredInput && !self.playing &&
+                            UIApplication.shared.applicationState == .active &&
+                            AVAudioApplication.shared.recordPermission == .granted &&
+                            self.hardware.rearmIdleInput() {
+                            self.recoveredInput = true
+                            self.lastInput = self.now
+                            continue
+                        }
+                        #endif
+                        self.fail(token, "麦克风停止提供音频。请关闭占用麦克风的应用，或断开蓝牙耳机后重试。")
                         return
                     }
                 }
@@ -79,11 +128,25 @@ final class LiveAudio {
         }
     }
 
-    private func openGraph(_ token: UUID) async throws {
+    private func checkForeground(_ token: UUID) throws {
+        try check(token)
+        #if os(iOS) && canImport(UIKit)
+        guard UIApplication.shared.applicationState == .active else {
+            throw AssistantIssue("请回到 TizzyQ Dot 前台后再接通。")
+        }
+        #endif
+    }
+
+    private func openGraph(_ token: UUID, localProbe: Bool) async throws {
         // Some Watch and Bluetooth routes support duplex but not Apple's
         // voice-processing unit. Retry hardware setup only, before networking.
         for processed in [true, false] {
-            try check(token)
+            try checkForeground(token)
+            #if os(iOS) && canImport(UIKit)
+            if localProbe && AVAudioSession.sharedInstance().isOtherAudioPlaying {
+                throw AssistantIssue("其他应用正在使用音频。请结束通话或播放后再测。")
+            }
+            #endif
             let id = UUID()
             graphID = id
             do {
@@ -107,10 +170,21 @@ final class LiveAudio {
                 if processed { continue }
                 throw AssistantIssue("没有可用的麦克风和扬声器，请连接通话耳机或改用听写。")
             }
+            try checkForeground(token)
+            if !localProbe && hardware.prepareOutput() {
+                // The receiver-to-speaker change also reconfigures the mic.
+                // Build the audio graph only after the route has had a chance to settle.
+                try await Task.sleep(nanoseconds: 120_000_000)
+                try checkForeground(token)
+            }
             do {
-                try hardware.begin(processed: processed, input: { [weak self] bytes in
+                captured = false
+                verifyingInput = true
+                try hardware.begin(processed: processed, localProbe: localProbe, input: { [weak self] bytes in
                     guard let self, self.run == token, self.graphID == id else { return }
                     self.lastInput = self.now
+                    self.captured = true
+                    guard !localProbe && !self.verifyingInput else { return }
                     // With no echo canceller or headset, never feed the
                     // assistant's own loudspeaker output back to server VAD.
                     let protect = self.hardware.gateSpeaker && (self.playing || self.now < self.echoTail)
@@ -119,11 +193,26 @@ final class LiveAudio {
                     guard let self, self.graphID == id else { return }
                     self.fail(token, issue)
                 })
+                #if os(iOS) && canImport(UIKit)
+                // engine.isRunning can be true even though a voice-processing
+                // input unit produces no samples. Prove it with one complete
+                // 80 ms packet (silence is valid) before opening the socket.
+                // None of this local check is forwarded, buffered or saved.
+                for _ in 0..<22 where !captured && hardware.running {
+                    try await Task.sleep(nanoseconds: 80_000_000)
+                    try checkForeground(token)
+                }
+                guard captured && hardware.running else {
+                    throw AssistantIssue("未收到麦克风音频。请检查麦克风权限，断开占用音频的设备后重试。")
+                }
+                #endif
+                verifyingInput = false
                 return
             } catch {
+                guard run == token else { throw CancellationError() }
                 graphID = UUID()
                 hardware.close()
-                if !processed { throw error }
+                if error is CancellationError || !processed { throw error }
             }
         }
     }
@@ -188,12 +277,7 @@ final class LiveAudio {
                 let end = scheduled + size / 2
                 let level = try hardware.schedule(raw, offset: offset, byteCount: size) { [weak self] in
                     guard let self, self.utterance == token else { return }
-                    self.heard = max(self.heard, end)
-                    self.lastOutput = self.now
-                    while let front = self.levels.first, front.frame <= self.heard {
-                        self.levels.removeFirst()
-                    }
-                    if !self.playing { self.echoTail = self.now + 0.18 }
+                    self.acknowledge(end)
                 }
                 let duration = Double(size) / 48_000
                 if levels.isEmpty { levels = [] }
@@ -203,6 +287,24 @@ final class LiveAudio {
                 offset += size
             }
         }
+    }
+
+    private func acknowledge(_ frame: Int) {
+        guard frame > heard, frame <= scheduled else { return }
+        heard = frame
+        lastOutput = now
+        while let front = levels.first, front.frame <= heard { levels.removeFirst() }
+        if !playing { echoTail = now + 0.18 }
+    }
+
+    private func reconcilePlaybackClock() {
+        guard let audible = hardware.audibleTime, audible.isFinite else { return }
+        var frame = heard
+        for slice in levels {
+            guard slice.end <= audible else { break }
+            frame = slice.frame
+        }
+        acknowledge(frame)
     }
 
     func interrupt() {
@@ -303,22 +405,42 @@ private final class DuplexGraph {
                                 policy: .default, options: options)
     }
 
-    func begin(processed: Bool, input: @escaping @MainActor @Sendable (Data) -> Void,
-               failure: @escaping @MainActor @Sendable (String) -> Void) throws {
-        let problem = AssistantIssue("当前音频设备不支持双向语音，请换用耳机或听写。")
-        guard active, hasRoute else { throw problem }
+    func prepareOutput() -> Bool {
         #if os(iOS)
-        // Do not force a speaker category over wired headphones or Bluetooth.
         let route = session.currentRoute
         if route.outputs.count == 1, route.outputs.first?.portType == .builtInReceiver,
-           route.inputs.allSatisfy({ $0.portType == .builtInMic }) {
+           !route.inputs.isEmpty, route.inputs.allSatisfy({ $0.portType == .builtInMic }) {
             do {
                 try session.overrideOutputAudioPort(.speaker)
                 speakerOverride = true
-            } catch { /* The handset receiver remains a usable audio route. */ }
+                return true
+            } catch { /* The receiver remains a usable route. */ }
         }
         #endif
-        guard session.outputVolume > 0 else { throw AssistantIssue("请调高音量后重试。") }
+        return false
+    }
+
+    #if os(iOS) && canImport(UIKit)
+    // Only when the same still-active graph stops producing input. Route
+    // transitions and system interruptions are handled separately and stop it.
+    func rearmIdleInput() -> Bool {
+        guard active, hasRoute, let engine, engine.isRunning, let inputPipe,
+              inputPipe.canResume(engine.inputNode.outputFormat(forBus: 0)),
+              valid(engine.inputNode.inputFormat(forBus: 0)) else { return false }
+        engine.stop()
+        engine.prepare()
+        do {
+            try engine.start()
+            return engine.isRunning && hasRoute
+        } catch { return false }
+    }
+    #endif
+
+    func begin(processed: Bool, localProbe: Bool, input: @escaping @MainActor @Sendable (Data) -> Void,
+               failure: @escaping @MainActor @Sendable (String) -> Void) throws {
+        let problem = AssistantIssue("当前音频设备不支持双向语音，请换用耳机或听写。")
+        guard active, hasRoute else { throw problem }
+        guard localProbe || session.outputVolume > 0 else { throw AssistantIssue("请调高音量后重试。") }
 
         let engine = AVAudioEngine()
         self.engine = engine
@@ -469,6 +591,12 @@ private final class DuplexMic: @unchecked Sendable {
         converter = resampler
         self.input = input
         self.failure = failure
+    }
+
+    func canResume(_ format: AVAudioFormat) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return !failed && format == source
     }
 
     func accept(_ buffer: AVAudioPCMBuffer) {

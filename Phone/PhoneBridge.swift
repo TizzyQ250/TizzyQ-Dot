@@ -25,6 +25,10 @@ private final class WatchEpoch: @unchecked Sendable {
 final class PhoneBridge: NSObject, ObservableObject {
     @Published private(set) var model = PromptRules.standardModel
     @Published private(set) var voice = "system"
+    @Published private(set) var speechModels = VoiceModels.load()
+    var liveModel: String { speechModels.live }
+    var ttsModel: String { speechModels.tts }
+    var liveCaptions: Bool { speechModels.captions }
     @Published private(set) var hasKey = false
     @Published private(set) var latestImage: Data?
     @Published private(set) var imageBusy = false
@@ -48,12 +52,14 @@ final class PhoneBridge: NSObject, ObservableObject {
         case .unpaired: return "尚未检测到配对手表"
         case .missing: return "在当前手表上未检测到此 App"
         case .installed: return "手表端已安装，请抬腕打开"
-        case .online: return "手表端已安装并连接"
+        case .online: return "系统显示手表可达"
         }
     }
     @Published private(set) var projectText = ""
     @Published private(set) var watchCalling = false
     @Published private(set) var dotDraft = ""
+    @Published private(set) var webInvitation = false
+    func dismissWebInvitation() { webInvitation = false }
     func clearDotDraft() { dotDraft = "" }
 
     /// Tap-to-stage only. Never send mail, invoke the API or replace another task.
@@ -105,6 +111,7 @@ final class PhoneBridge: NSObject, ObservableObject {
         let created = ProcessInfo.processInfo.systemUptime
         var response: BridgeReply
         let isImage: Bool
+        var isSpeech = false
         var clip: Data?
         var lifetime: TimeInterval { isImage ? 245 : 120 }
         var task: Task<Void, Never>?
@@ -158,7 +165,7 @@ final class PhoneBridge: NSObject, ObservableObject {
         xem.restoreIfNeeded()
         #endif
         guard let session else { watchState = .unsupported; return }
-        session.delegate = self
+        if session.delegate !== self { session.delegate = self }
         if session.activationState == .notActivated { session.activate() }
         refresh()
     }
@@ -176,14 +183,27 @@ final class PhoneBridge: NSObject, ObservableObject {
         return key
     }
 
-    func listModels(newKey: String) async throws -> [String] {
+    private func catalogClient(newKey: String) throws -> PhoneCloud {
         let draft = newKey.trimmingCharacters(in: .whitespacesAndNewlines)
         let key = try openAIKey(draft.isEmpty ? (try PhoneVault.load() ?? "") : draft, newlyEntered: !draft.isEmpty)
-        return try await PhoneCloud(key: key, model: model).listModels()
+        return PhoneCloud(key: key, model: model)
     }
 
+    func listModels(newKey: String) async throws -> [String] {
+        try await catalogClient(newKey: newKey).listModels()
+    }
+
+    #if os(iOS)
+    func checkVoiceModels(newKey: String) async throws -> Set<String> {
+        try await catalogClient(newKey: newKey).voiceModels()
+    }
+    #endif
+
     func save(model: String, voice: String, newKey: String,
-              style: String = "轻快", speed: Double = 1, memory: Int = 16, realtime: Bool = false) throws {
+              style: String = "轻快", speed: Double = 1, memory: Int = 16, realtime: Bool = false,
+              speechModels requested: VoiceModels? = nil) throws {
+        let options = requested ?? speechModels
+        guard options.valid else { throw AssistantIssue("请重新选择通话和朗读模型。") }
         let key = newKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard PromptRules.windows.contains(memory), PromptRules.styles.contains(style),
               speed.isFinite, (0.75...1.5).contains(speed) else { throw AssistantIssue("请检查记忆与朗读设置。") }
@@ -192,6 +212,9 @@ final class PhoneBridge: NSObject, ObservableObject {
         guard PromptRules.acceptsVoice(nextVoice),
               !useRealtime || RealtimeVoice.voices.contains(nextVoice) || PromptRules.isCustomVoice(nextVoice)
         else { throw AssistantIssue("请选择引擎支持的音色，或填写已获授权的 voice_ 音色 ID。") }
+        guard useRealtime || nextVoice == "system" || options.permitsTTS(nextVoice) else {
+            throw AssistantIssue("此朗读模型不支持该声音，请改选 Coral 或更换朗读模型。")
+        }
         let name = try PromptRules.model(model)
         guard ModelCatalog.isChatModel(name) else { throw AssistantIssue("请选择有效的 GPT 对话模型。") }
         if !key.isEmpty { try PhoneVault.save(openAIKey(key, newlyEntered: true)) }
@@ -200,9 +223,14 @@ final class PhoneBridge: NSObject, ObservableObject {
         let reset = self.model != name || self.memory != memory || !key.isEmpty
         self.model = name
         if !key.isEmpty { clearImage(); projectText = "" }
-        if self.voice != nextVoice || self.style != style || self.speed != speed || self.realtime != useRealtime {
+        if self.voice != nextVoice || self.style != style || self.speed != speed ||
+           self.realtime != useRealtime || self.speechModels != options {
             defaults.set(UUID().uuidString, forKey: "voiceRevision")
+            for id in jobs.filter({ $0.value.isSpeech }).keys { discard(id) }
         }
+        // Both the phone and the watch use this snapshot for the next connection or readout.
+        options.save(to: defaults)
+        self.speechModels = options
         self.memory = memory
         self.voice = nextVoice
         self.style = style
@@ -250,7 +278,74 @@ final class PhoneBridge: NSObject, ObservableObject {
         return hasKey ? "iPhone · OpenAI · \(model)" + (projectText.isEmpty ? "" : " · 项目已启用") : "请先在 iPhone 配置 API 密钥。"
     }
 
+    @Published private(set) var linkTesting = false
+    @Published private(set) var linkReport = ""
+    private var echoTask: Task<Void, Never>?
+    private var echoID: UUID?
+
+    private func finishEcho(_ id: UUID, _ note: String) {
+        guard echoID == id else { return }
+        echoID = nil
+        echoTask?.cancel()
+        echoTask = nil
+        linkTesting = false
+        linkReport = note
+    }
+
+    func testWatch() {
+        guard !linkTesting else { return }
+        start()
+        guard let session else { linkReport = watchStatus; return }
+        let id = UUID()
+        echoID = id
+        linkTesting = true
+        linkReport = "请保持手表 App 在前台，正在等待响应…"
+        echoTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            for _ in 0..<16 {
+                guard self.echoID == id else { return }
+                self.refresh()
+                if self.watchState == .online { break }
+                do { try await Task.sleep(nanoseconds: 250_000_000) } catch { return }
+            }
+            guard self.echoID == id else { return }
+            self.refresh()
+            guard self.watchState == .online, let epoch = self.activeWatch,
+                  epoch == self.watchEpoch.current,
+                  let packet = try? PairedWire.encode(DeviceEcho(kind: .challenge, nonce: id, version: DeviceEcho.release)) else {
+                self.finishEcho(id, self.watchStatus + "。请在 Watch App 核对当前手表并打开两端应用。")
+                return
+            }
+            let start = ProcessInfo.processInfo.systemUptime
+            session.sendMessageData(packet, replyHandler: { [weak self] data in
+                Task { @MainActor in
+                    guard let self, self.echoID == id else { return }
+                    guard epoch == self.watchEpoch.current, epoch == self.activeWatch,
+                          session.activationState == .activated, session.isPaired,
+                          session.isWatchAppInstalled, session.isReachable else {
+                        self.finishEcho(id, "手表连接已改变，请重新检查。")
+                        return
+                    }
+                    guard let version = DeviceEcho.verify(data, nonce: id) else {
+                        self.finishEcho(id, "未收到匹配的回执。请将手机和手表更新到同一版本。")
+                        return
+                    }
+                    let elapsed = Int((ProcessInfo.processInfo.systemUptime - start) * 1000)
+                    let note = version == DeviceEcho.release ? "" : " · 两端版本不同，请同步更新"
+                    self.finishEcho(id, "双向已验证 · \(elapsed) 毫秒 · 手表 \(version)" + note)
+                }
+            }, errorHandler: { [weak self] _ in
+                Task { @MainActor in self?.finishEcho(id, "手表未应答。请保持两端 App 在前台，确认手表已更新。") }
+            })
+            do { try await Task.sleep(nanoseconds: 3_500_000_000) } catch { return }
+            self.finishEcho(id, "手表回复超时。请打开手表端 3.5 或更新版本，再点手表首页的 iPhone 状态。")
+        }
+    }
+
     private func retireWatch() {
+        webInvitation = false
+        if let id = echoID { finishEcho(id, "手表已切换，请重新验证当前手表。") }
+        else { linkReport = "" }
         #if os(iOS)
         codex.retireWatch()
         xem.retireWatch()
@@ -284,6 +379,10 @@ final class PhoneBridge: NSObject, ObservableObject {
         let epoch = watchEpoch.current
         if let activeWatch, activeWatch != epoch { retireWatch() }
         activeWatch = epoch
+        if watchState == .online && !session.isReachable {
+            if let id = echoID { finishEcho(id, "连接中断，请抬腕打开应用后重试。") }
+            else { linkReport = "" }
+        }
         watchState = session.isReachable ? .online : .installed
         watchCheckedAt = Date()
         let metadata = ["profile": watchProfile, "voice": pairedVoice, "label": support]
@@ -361,6 +460,14 @@ final class PhoneBridge: NSObject, ObservableObject {
         for (key, job) in Array(jobs) where ProcessInfo.processInfo.systemUptime - job.created > job.lifetime {
             discard(key)
         }
+        // Only an invitation. No URL, message, cookie, key or automatic navigation.
+        if request.operation == .chatGPTPage {
+            guard request.text.isEmpty, request.history.isEmpty, request.profile.isEmpty, request.offset == 0 else {
+                return BridgeReply(id, .failed, note: "网页接续不接受链接或聊天内容。")
+            }
+            webInvitation = true
+            return BridgeReply(id, .ready, note: "已通知手机。请在 iPhone 的 TizzyQ Dot 首页轻点「ChatGPT 网页」。")
+        }
         // An explicit handoff only stages user-entered text on the paired phone.
         // No API key, project data, other history, model call or outgoing email.
         if request.operation == .dotDraft {
@@ -402,6 +509,7 @@ final class PhoneBridge: NSObject, ObservableObject {
             discard(oldest)
         }
         let job = Job(id: id, isImage: request.operation == .image)
+        job.isSpeech = request.operation == .speech
         jobs[id] = job
         job.background = UIApplication.shared.beginBackgroundTask(withName: "TizzyQ Dot 回答") { [weak self, weak job] in
             Task { @MainActor in

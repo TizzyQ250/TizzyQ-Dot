@@ -17,7 +17,7 @@ help_sync() {
   cat <<'HELP'
 bash SyncGitHub.command --setup    首次使用，创建或检查指定私有仓库，推送并启用本地同步
 bash SyncGitHub.command --check    只检查身份、可见性及远端状态
-bash SyncGitHub.command --push     仅推送已提交的 main、v3.3.0 和本地已有的 v3.4.0 标签
+bash SyncGitHub.command --push     仅推送已提交的 main、v3.3.0 和本地已有的 v3.4.0、v3.5.0 标签
 bash SyncGitHub.command --enable   为本地副本启用提交后同步
 bash SyncGitHub.command --disable  关闭本地提交后同步，保留本地提交
 HELP
@@ -48,6 +48,9 @@ local_id="$(git rev-parse refs/heads/main)"
 git merge-base --is-ancestor "$base" "$local_id" || fail '本地 main 不包含原始发布版本。'
 if git show-ref --verify --quiet refs/tags/v3.4.0; then
   tags+=(v3.4.0)
+fi
+if git show-ref --verify --quiet refs/tags/v3.5.0; then
+  tags+=(v3.5.0)
 fi
 refnames=(refs/heads/main)
 objects=("$local_id")

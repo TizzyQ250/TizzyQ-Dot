@@ -43,6 +43,9 @@ struct HealthPanel: View {
     #if DOT_HEALTH
     @State private var workouts = false
     @State private var trends = false
+    @State private var inspection = ""
+    @State private var inspecting = false
+    @State private var showAccess = false
     #endif
     @State private var sharing = false
     @State private var reviewing = false
@@ -94,7 +97,11 @@ struct HealthPanel: View {
                     if request != nil {
                         HStack {
                             ProgressView()
+                            #if DOT_HEALTH
+                            Text(inspecting ? "正在检查健康读取条件…" : "正在处理…")
+                            #else
                             Text("正在处理…")
+                            #endif
                             Spacer()
                             Button("取消") { stop() }
                         }
@@ -127,6 +134,9 @@ struct HealthPanel: View {
                 reviewing = false
                 reviewTarget = ""
                 result = ""
+            }
+            .onChange(of: phase) { _, next in
+                if next == .background { clear() }
             }
             .onDisappear { clear() }
         }
@@ -173,12 +183,34 @@ struct HealthPanel: View {
                     .font(.callout)
                 #endif
             }
+            #if DOT_HEALTH
+            if !typing {
+                DisclosureGroup(isExpanded: $showAccess) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("仅检查设备与下方所选项目的授权流程，不读取记录，也不会申请权限。")
+                        Button("检查所选项目") { inspect() }
+                            .buttonStyle(.bordered)
+                            .disabled(selected.isEmpty || request != nil)
+                        if !inspection.isEmpty { Text(inspection).fontWeight(.medium) }
+                        Text(HealthAccessIssue.settings)
+                            .foregroundStyle(.secondary)
+                    }
+                    .font(.callout).padding(.top, 8)
+                } label: {
+                    Label("健康读取检查", systemImage: "checkmark.shield").font(.headline)
+                }
+                .padding().modifier(HealthGlass())
+            }
+            #endif
             Text("选择今天的项目").font(.headline)
             VStack(spacing: 13) {
                 ForEach(HealthField.allCases) { field in
                     VStack(spacing: 8) {
                         Toggle(isOn: Binding(get: { selected.contains(field) }, set: { active in
                             issue = ""
+                            #if DOT_HEALTH
+                            inspection = ""
+                            #endif
                             if active { selected.insert(field) }
                             else { selected.remove(field); entered.removeValue(forKey: field) }
                         })) {
@@ -228,6 +260,10 @@ struct HealthPanel: View {
                 } label: { Label(field.title, systemImage: field.icon) }
             }
             if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary) }
+            if !typing {
+                Button("重新读取") { clear(); prepare() }
+                    .buttonStyle(.bordered).disabled(request != nil)
+            }
             Divider()
             Text("本机速览").font(.headline)
             Text(data.localInsight).font(.callout).lineSpacing(3)
@@ -282,7 +318,31 @@ struct HealthPanel: View {
         .disabled(request != nil)
     }
 
+    #if DOT_HEALTH
+    private func inspect() {
+        guard request == nil, phase == .active, !selected.isEmpty, !typing else { return }
+        let fields = selected
+        inspection = ""
+        issue = ""
+        inspecting = true
+        request = Task { @MainActor in
+            defer { if !Task.isCancelled { request = nil; inspecting = false } }
+            do {
+                let types = DotHealthReader.types(for: fields)
+                guard types.count == fields.count else { throw HealthAccessIssue.unsupported }
+                let result = try await HealthAccess.inspect(Set(types.values.map { $0 as HKObjectType }))
+                guard !Task.isCancelled, phase != .background else { return }
+                inspection = result
+            } catch {
+                guard !Task.isCancelled else { return }
+                inspection = HealthAccessIssue.classify(error, requesting: true).text
+            }
+        }
+    }
+    #endif
+
     private func prepare() {
+        guard phase == .active, request == nil, !selected.isEmpty else { return }
         focused = nil
         issue = ""
         let now = Date()
@@ -301,24 +361,26 @@ struct HealthPanel: View {
         }
         #if DOT_HEALTH
         let fields = selected
+        inspection = ""
+        note = ""
         request = Task { @MainActor in
+            defer { if !Task.isCancelled { request = nil } }
             do {
-                let numbers = try await DotHealthReader().load(fields, until: now)
-                guard !Task.isCancelled else { return }
-                if numbers.isEmpty {
-                    issue = "未读到所选项目。请确认今天有记录，检查「健康」中的访问权限，并确保手机已解锁。"
+                let result = try await DotHealthReader().load(fields, until: now)
+                guard !Task.isCancelled, phase != .background else { return }
+                if result.values.isEmpty {
+                    issue = result.note.isEmpty ? HealthAccessIssue.noRecords.text : result.note
                 } else {
-                    report = try HealthReport(day: day, values: numbers)
-                    let missing = HealthField.allCases.filter { fields.contains($0) && numbers[$0] == nil }
-                    if !missing.isEmpty {
-                        note = "没有读到 " + missing.map(\.title).joined(separator: "、") + "。未计入汇总。"
-                    }
+                    report = try HealthReport(day: day, values: result.values)
+                    note = result.note
                 }
+            } catch is HealthReport.Invalid {
+                guard !Task.isCancelled else { return }
+                issue = HealthAccessIssue.invalid.text
             } catch {
                 guard !Task.isCancelled else { return }
-                issue = "暂时无法读取。请检查健康权限、设备解锁和应用签名，或使用手动填写。"
+                issue = HealthAccessIssue.classify(error).text
             }
-            request = nil
         }
         #endif
     }
@@ -343,6 +405,9 @@ struct HealthPanel: View {
     }
 
     private func stop() {
+        #if DOT_HEALTH
+        inspecting = false
+        #endif
         request?.cancel()
         request = nil
     }
@@ -357,6 +422,9 @@ struct HealthPanel: View {
         result = ""
         entered.removeAll()
         report = nil
+        #if DOT_HEALTH
+        inspection = ""
+        #endif
     }
 }
 
@@ -382,35 +450,60 @@ private extension HealthField {
     }
 }
 
+@MainActor
 private final class DotHealthReader {
     private let store = HKHealthStore()
 
-    func load(_ fields: Set<HealthField>, until end: Date) async throws -> [HealthField: Int] {
+    static func types(for fields: Set<HealthField>) -> [HealthField: HKQuantityType] {
         var types: [HealthField: HKQuantityType] = [:]
         for field in fields {
             types[field] = HKObjectType.quantityType(forIdentifier: field.identifier)
         }
-        let reads = Set<HKObjectType>(types.values.map { $0 as HKObjectType })
-        guard !reads.isEmpty, HKHealthStore.isHealthDataAvailable() else { return [:] }
-        try await store.requestAuthorization(toShare: [], read: reads)
-        let start = Calendar.current.startOfDay(for: end)
-        let filter = HKQuery.predicateForSamples(withStart: start, end: end, options: [.strictStartDate, .strictEndDate])
+        return types
+    }
+
+    func load(_ fields: Set<HealthField>, until end: Date) async throws -> (values: [HealthField: Int], note: String) {
+        let types = Self.types(for: fields)
+        let reads = Set(types.values.map { $0 as HKObjectType })
+        let bounds = try await HealthAccess.authorize(reads, in: store)
+        let midnight = Calendar.current.startOfDay(for: end)
         var results: [HealthField: Int] = [:]
-        for (field, type) in types {
-            try Task.checkCancellation()
-            let value: Double? = await withCheckedContinuation { reply in
-                let mean = field == .averageBPM
-                let query = HKStatisticsQuery(quantityType: type, quantitySamplePredicate: filter,
-                                              options: mean ? .discreteAverage : .cumulativeSum) { _, stats, error in
-                    guard error == nil, let stats else { reply.resume(returning: nil); return }
-                    let quantity = mean ? stats.averageQuantity() : stats.sumQuantity()
-                    reply.resume(returning: quantity?.doubleValue(for: field.hkUnit))
-                }
-                store.execute(query)
+        var notes = HealthReadNotes()
+        for field in HealthField.allCases where fields.contains(field) {
+            try HealthAccess.checkDevice()
+            guard let type = types[field] else {
+                notes.append(field.title, .unsupported)
+                continue
             }
-            if let value, let n = field.rounded(value) { results[field] = n }
+            let start = max(midnight, bounds[type] ?? midnight)
+            if start > midnight { notes.append(field.title, .limited) }
+            guard start < end else { continue }
+            let filter = HKQuery.predicateForSamples(withStart: start, end: end, options: [.strictStartDate, .strictEndDate])
+            do {
+                let value: Double? = try await withCheckedThrowingContinuation { reply in
+                    let mean = field == .averageBPM
+                    let query = HKStatisticsQuery(quantityType: type, quantitySamplePredicate: filter,
+                                                  options: mean ? .discreteAverage : .cumulativeSum) { _, stats, error in
+                        if let error { reply.resume(throwing: error); return }
+                        let quantity = mean ? stats?.averageQuantity() : stats?.sumQuantity()
+                        reply.resume(returning: quantity?.doubleValue(for: field.hkUnit))
+                    }
+                    store.execute(query)
+                }
+                guard let value else {
+                    notes.append(field.title, .noRecords)
+                    continue
+                }
+                if let n = field.rounded(value) { results[field] = n }
+                else { notes.append(field.title, .invalid) }
+            } catch {
+                let cause = HealthAccessIssue.classify(error)
+                if cause == .locked || cause == .cancelled { throw cause }
+                notes.append(field.title, cause)
+            }
         }
-        return results
+        try HealthAccess.checkDevice()
+        return (results, notes.text)
     }
 }
 #endif

@@ -101,6 +101,9 @@ struct AssistantView: View {
     @StateObject private var cloud = WatchCloudSession()
     @StateObject private var xem = WatchXEMSession()
     @ObservedObject private var dot: WatchDotSession
+    @State private var webInvite: Task<Void, Never>?
+    @State private var webAdvice = ""
+    @State private var checkOrigin: Screen = .tools
     @State private var dotOrigin: Screen = .home
     @State private var confirmReplacement = false
     @State private var live = false
@@ -165,7 +168,7 @@ struct AssistantView: View {
                 case .cloud:
                     WatchCloudView(session: cloud) { screen = .tools }.privacySensitive()
                 case .liveCheck:
-                    LiveCheckPanel(model: model) { screen = .tools }.privacySensitive()
+                    LiveCheckPanel(model: model) { screen = checkOrigin }.privacySensitive()
                 case .art:
                     WatchArtPanel(model: model, draft: $artDraft) { screen = .home }
                         .privacySensitive()
@@ -179,14 +182,22 @@ struct AssistantView: View {
     }
 
     private var connection: some View {
-        HStack(spacing: 5) {
-            Circle().fill(model.isOnline ? Style.mint : Color.orange)
-                .frame(width: 6, height: 6)
-            Text(model.isOnline ? "iPhone 已连接" : "iPhone 离线")
-                .foregroundStyle(Style.secondary)
-                .font(.system(size: layout.short ? 12 : 13, weight: .medium))
-                .lineLimit(1).minimumScaleFactor(0.8)
+        Button {
+            checkOrigin = screen
+            screen = .liveCheck
+        } label: {
+            HStack(spacing: 5) {
+                Circle().fill(model.isOnline ? Style.mint : Color.orange)
+                    .frame(width: 6, height: 6)
+                Text(model.isOnline ? "iPhone 已连接" : "检查 iPhone")
+                    .foregroundStyle(Style.secondary)
+                    .font(.system(size: layout.short ? 12 : 13, weight: .medium))
+                    .lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityHint("轻点检查与 iPhone 的连接，不录音")
     }
 
     private func openDot() {
@@ -374,6 +385,27 @@ struct AssistantView: View {
                     .buttonStyle(PadButtonStyle())
                 dotShortcut
                 Button {
+                    guard webInvite == nil else { return }
+                    webAdvice = ""
+                    webInvite = Task { @MainActor in
+                        let message: String
+                        do { message = try await model.inviteChatGPTPage() }
+                        catch { message = AssistantIssue.userMessage(error) }
+                        guard !Task.isCancelled else { return }
+                        webAdvice = message
+                        webInvite = nil
+                    }
+                } label: {
+                    Label(webInvite == nil ? "手机接续 GPT" : "通知手机…", systemImage: "safari")
+                }
+                .buttonStyle(PadButtonStyle())
+                .disabled(webInvite != nil)
+                .accessibilityHint("仅提示手机打开 ChatGPT 网页，不传聊天内容")
+                .onDisappear { webInvite?.cancel(); webInvite = nil }
+                if !webAdvice.isEmpty {
+                    Text(webAdvice).font(.footnote).fixedSize(horizontal: false, vertical: true)
+                }
+                Button {
                     model.stopSpeaking()
                     screen = .cloud
                 } label: {
@@ -389,7 +421,7 @@ struct AssistantView: View {
                 }
                 .buttonStyle(PadButtonStyle())
                 .accessibilityHint("通过 iPhone 向第三方发送独立的文字提问")
-                Button { screen = .liveCheck } label: {
+                Button { checkOrigin = .tools; screen = .liveCheck } label: {
                     Label("通话自检", systemImage: "checkmark.shield")
                 }
                 .buttonStyle(PadButtonStyle())
@@ -1400,7 +1432,7 @@ private struct LiveCheckPanel: View {
                     Button(action: close) { Image(systemName: "chevron.left") }
                         .buttonStyle(PadButtonStyle())
                         .frame(width: 40)
-                        .accessibilityLabel("返回工具")
+                        .accessibilityLabel("返回")
                     Text("通话自检").font(.headline).frame(maxWidth: .infinity)
                 }
                 if let result {

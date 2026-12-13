@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 umask 077
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/tizzyq-tests.XXXXXXXX")"
-trap 'rm -f "$tmp/select" "$tmp/verify"; rmdir "$tmp" 2>/dev/null || true' EXIT
+trap 'rm -f "$tmp/select" "$tmp/verify" "$tmp/signed"; rmdir "$tmp" 2>/dev/null || true' EXIT
 compiler=(swiftc -use-ld=lld)
 if [[ "$(uname -s)" = Darwin ]]; then compiler=(xcrun --sdk macosx swiftc); fi
 "${compiler[@]}" -swift-version 5 Support/FindPhone.swift -o "$tmp/select"
@@ -39,4 +39,26 @@ apps() { printf '{"result":{"apps":[{"bundleIdentifier":"example.watchkitapp","v
 apps 8 | "$tmp/verify" installed example.watchkitapp 3.4.0 8
 apps 7 | must_reject "$tmp/verify" installed example.watchkitapp 3.4.0 8
 apps 8 | must_reject "$tmp/verify" installed other.watchkitapp 3.4.0 8
-echo '通过 · 两款手表、四种 S6 硬件、重复设备、开发者模式、目标、描述文件和版本核验'
+previous() {
+  printf '{"result":{"apps":[{"bundleIdentifier":"%s.WristPad","name":"TizzyQ Dot","teamIdentifier":"EXAMPLE123","version":"%s","bundleVersion":"%s"}%s]}}' "$1" "$2" "$3" "${4:-}"
+}
+[[ "$(previous example.test 3.4.0 8 | "$tmp/verify" previous 3.5.0 9)" == "example.test EXAMPLE123 3.4.0 8" ]]
+previous example.test 3.10.0 1 | must_reject "$tmp/verify" previous 3.5.0 9
+previous example.test 3.5.0 10 | must_reject "$tmp/verify" previous 3.5.0 9
+previous 'example with spaces' 3.4.0 8 | must_reject "$tmp/verify" previous 3.5.0 9
+previous example.test 3.4.0 8 ',{"bundleIdentifier":"other.WristPad"}' | must_reject "$tmp/verify" previous 3.5.0 9
+signed() {
+  printf '<plist version="1.0"><dict><key>application-identifier</key><string>LOCAL.example.watchkitapp</string><key>com.apple.developer.team-identifier</key><string>LOCAL</string><key>com.apple.developer.healthkit</key><%s/></dict></plist>' "$1" > "$tmp/signed"
+}
+granted() {
+  profile 2099 | sed 's|<key>application-identifier</key>|<key>com.apple.developer.healthkit</key><true/><key>application-identifier</key>|'
+}
+signed true
+verify_on=("$tmp/verify" signed "$s6" example.watchkitapp LOCAL on "$tmp/signed")
+[[ "$(granted | "${verify_on[@]}")" == LOCAL ]]
+profile 2099 | must_reject "${verify_on[@]}"
+granted | must_reject "$tmp/verify" signed "$s6" example.watchkitapp OTHER on "$tmp/signed"
+signed false
+granted | must_reject "${verify_on[@]}"
+[[ "$(profile 2099 | "$tmp/verify" signed "$s6" example.watchkitapp LOCAL off "$tmp/signed")" == LOCAL ]]
+echo '通过 · 两款手表、四种 S6 硬件、开发者模式、安装版本、防降级、重复标识、签名与 HealthKit 授权核验'

@@ -125,7 +125,7 @@ enum PromptRules {
 
 // Binary property lists keep audio bytes compact. Every reply corresponds to
 // one operation ID, including all polls after a temporary radio interruption.
-enum BridgeOperation: String, Codable { case status, ask, speech, poll, cancel, image, dotDraft }
+enum BridgeOperation: String, Codable { case status, ask, speech, poll, cancel, image, dotDraft, chatGPTPage }
 struct BridgeRequest: Codable {
     let id: UUID
     let operation: BridgeOperation
@@ -257,5 +257,30 @@ extension ChatTurn {
         let clean = answer.replacingOccurrences(of: #"\[[^\]]{0,250}\]\(https?://[^)]+\)|https?://\S+"#,
                                                with: "", options: .regularExpression)
         return clean
+    }
+}
+
+/// An app-to-app round trip. Never includes a user, device ID or chat content.
+struct DeviceEcho: Codable {
+    enum Kind: String, Codable { case challenge, reply }
+    let kind: Kind
+    let nonce: UUID
+    let version: String
+    static var release: String {
+        let info = Bundle.main.infoDictionary
+        let name = info?["CFBundleShortVersionString"] as? String ?? "0"
+        let build = info?["CFBundleVersion"] as? String ?? "0"
+        return name + " (" + build + ")"
+    }
+    static func answer(_ data: Data) -> Data? {
+        guard data.count < 512, let query = try? PairedWire.decode(data, as: Self.self),
+              query.kind == .challenge else { return nil }
+        return try? PairedWire.encode(Self(kind: .reply, nonce: query.nonce, version: release))
+    }
+    static func verify(_ data: Data, nonce: UUID) -> String? {
+        guard data.count < 512, let message = try? PairedWire.decode(data, as: Self.self),
+              message.kind == .reply, message.nonce == nonce,
+              message.version.range(of: #"^[0-9.]{1,20} \([0-9.]{1,16}\)$"#, options: .regularExpression) != nil else { return nil }
+        return message.version
     }
 }

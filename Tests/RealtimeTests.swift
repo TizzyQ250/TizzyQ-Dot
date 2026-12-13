@@ -43,7 +43,39 @@ import Foundation
         return output
     }
 
+    static func models() throws {
+        let suite = "TizzyQ.voice.fixtures." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let original = VoiceModels.load(from: defaults)
+        precondition(original == VoiceModels() && original.live == "gpt-realtime-2.1-mini")
+        precondition(original.tts == "gpt-4o-mini-tts" && original.captions)
+        let key = "credential-for-offline-fixture-only"
+        precondition(VoiceModels.liveOptions == ["gpt-realtime-2.1-mini", "gpt-realtime-2.1", "gpt-realtime-1.5"])
+        for model in VoiceModels.liveOptions {
+            let options = VoiceModels(live: model, tts: "tts-1-hd", captions: false)
+            options.save(to: defaults)
+            let saved = VoiceModels.load(from: defaults)
+            precondition(saved == options)
+            let request = try RealtimeVoice.request(key: key, model: saved.live)
+            precondition(request.url?.absoluteString == "wss://api.openai.com/v1/realtime?model=" + model)
+            precondition(request.value(forHTTPHeaderField: "Authorization") == "Bearer " + key)
+            precondition(request.value(forHTTPHeaderField: "Cookie") == nil)
+        }
+        let bad = "gpt-realtime-2.1&other=value"
+        defaults.set(bad, forKey: "dot.speech.live")
+        defaults.set("unexpected", forKey: "dot.speech.tts")
+        precondition(VoiceModels.load(from: defaults) == VoiceModels(captions: false))
+        for id in [bad, "voice_abc", "tts-1", "", "gpt-realtime-2.1\n"] {
+            precondition((try? RealtimeVoice.request(key: key, model: id)) == nil)
+        }
+        for invalid in ["", key + "\r\nBad: value", "sk-ant-" + key] {
+            precondition((try? RealtimeVoice.request(key: invalid, model: original.live)) == nil)
+        }
+    }
+
     static func main() throws {
+        try models()
         precondition(RealtimeVoice.voices.count == 10)
         for voice in RealtimeVoice.voices {
             var r = try readout(voice, 2.0)
@@ -101,12 +133,21 @@ import Foundation
                 precondition(!issue.message.contains("private"))
             }
         }
+        var denied = initial
+        let detail = ["code": "insufficient_quota", "message": "private"]
+        let response: Object = ["id": "abc", "status": "failed", "status_details": ["error": detail]]
+        do {
+            _ = try denied.accept(packet("response.done", ["response": response]))
+            preconditionFailure("Accepted a failed readout")
+        } catch let issue as AssistantIssue {
+            precondition(issue.message.contains("余额") && !issue.message.contains("private"))
+        }
         var badOrder = simple
         precondition((try? badOrder.accept(segment)) == nil)
         var full = initial
         let large = packet("response.output_audio.delta", ["delta": Data(repeating: 0, count: 262144).base64EncodedString()])
         for _ in 0..<7 { _ = try full.accept(large) }
         precondition((try? full.accept(large)) == nil)
-        print("通过 · 实时语音离线事件、10 种内置音色、自定义 ID、朗读边界、转录一致性、WAV 分片和异常处理")
+        print("通过 · 3 种实时模型和连接地址、偏好持久化、实时语音离线事件、10 种内置音色、自定义 ID、朗读边界、转录一致性、WAV 分片和异常处理")
     }
 }

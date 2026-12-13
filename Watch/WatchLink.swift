@@ -5,6 +5,7 @@ import Combine
 struct NearbyMac: Identifiable {
     let id: UUID
     let name: String
+    var signal: Int? = nil
 }
 enum LinkPhase: Equatable {
     case idle, scanning, connecting, confirm(String), connected, failed(String)
@@ -19,6 +20,8 @@ final class WatchLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
     private var manager: CBCentralManager?
     private var peers: [UUID: CBPeripheral] = [:]
     private var mac: CBPeripheral?
+    private var hello: CBCharacteristic?
+    private var kind: RemoteKind = .legacy
     private var key: CBCharacteristic?
     private var status: CBCharacteristic?
     private var input: CBCharacteristic?
@@ -35,6 +38,13 @@ final class WatchLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
     private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
     @Published private(set) var tryingLastMac = false
+    @Published private(set) var testing = false
+    @Published private(set) var testMessage = ""
+    @Published private(set) var handshakeMS: Int?
+    private var testStarted: TimeInterval?
+    private var testReading = false
+    private var began: TimeInterval = 0
+    private var cachedUntil: TimeInterval?
     private var quickUntil: TimeInterval = 0
     var lastMac: String? { UserDefaults.standard.string(forKey: "lastMacID") }
 
@@ -45,7 +55,7 @@ final class WatchLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
         phase = .scanning
         deadline = now + 40
         manager = CBCentralManager(delegate: self, queue: .main)
-        let clock = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in self?.tick() }
+        let clock = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(clock, forMode: .common)
         watchdog = clock
     }
@@ -54,6 +64,7 @@ final class WatchLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
         guard phase == .scanning, let peripheral = peers[device.id] else { return }
         manager?.stopScan()
         tryingLastMac = false
+        began = now
         mac = peripheral
         peerName = device.name
         peripheral.delegate = self
@@ -67,6 +78,7 @@ final class WatchLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
         motion?.invalidate()
         watchdog = nil
         motion = nil
+        mac?.delegate = nil
         if manager?.state == .poweredOn {
             manager?.stopScan()
             if let mac = mac {
@@ -74,7 +86,6 @@ final class WatchLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
                    mac.canSendWriteWithoutResponse {
                     mac.writeValue(frame, for: input, type: .withoutResponse)
                 }
-                mac.delegate = nil
                 manager?.cancelPeripheralConnection(mac)
             }
         }
@@ -83,6 +94,14 @@ final class WatchLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
         mac = nil
         peers.removeAll()
         devices.removeAll()
+        cachedUntil = nil
+        hello = nil
+        kind = .legacy
+        handshakeMS = nil
+        testing = false
+        testStarted = nil
+        testReading = false
+        testMessage = ""
         key = nil
         status = nil
         input = nil
@@ -104,6 +123,14 @@ final class WatchLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
     }
 
     private func tick() {
+        if let expiry = cachedUntil, now >= expiry {
+            start()
+            return
+        }
+        if let start = testStarted, now - start > 6 {
+            fail("自检未收到完整的往返确认，请重新连接。")
+            return
+        }
         if tryingLastMac && now > quickUntil { tryingLastMac = false }
         if now >= deadline {
             switch phase {
@@ -114,12 +141,26 @@ final class WatchLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
             return
         }
         switch phase {
-        case .confirm where now - lastPoll >= 0.8: poll()
-        case .connected where now - lastPoll >= 3:
+        case .confirm where now - lastPoll >= 0.4: poll()
+        case .connected where !testing && now - lastPoll >= 3:
             if !statusPending, !writePending, queue.first == nil { write(.ping, reliable: true) }
             poll()
         default: break
         }
+    }
+
+    // An acknowledged, signed ping followed by a fresh signed status read
+    // exercises both directions without generating keyboard or mouse input.
+    func checkLink() {
+        guard phase == .connected, !testing else { return }
+        guard !writePending, !statusPending, queue.first == nil else {
+            testMessage = "正在传输，请稍后再试。"
+            return
+        }
+        testing = true
+        testStarted = now
+        testMessage = "正在核对双向连接…"
+        write(.ping, reliable: true)
     }
 
     private func poll() {
@@ -130,7 +171,7 @@ final class WatchLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
     }
 
     func send(_ command: PadCommand) {
-        guard phase == .connected, canControl else { return }
+        guard phase == .connected, canControl, !testing else { return }
         guard queue.add(command) else { fail("蓝牙拥堵，请重新连接。"); return }
         if !command.continuous { flush() }
         else if motion == nil {
@@ -165,10 +206,23 @@ final class WatchLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
         guard central === manager else { return }
         switch central.state {
         case .poweredOn:
-            if phase == .scanning { central.scanForPeripherals(withServices: [Radio.service], options: nil) }
+            guard phase == .scanning else { return }
+            #if os(iOS) || os(watchOS)
+            // Use an OS-cached handle only on the explicit "reconnect"
+            // path. A failed attempt falls back to an ordinary scan.
+            if tryingLastMac, let previous = lastMac, let id = UUID(uuidString: previous),
+               let saved = central.retrievePeripherals(withIdentifiers: [id]).first,
+               saved.identifier == id, saved.state != .disconnecting {
+                peers[id] = saved
+                cachedUntil = now + 3
+                connect(NearbyMac(id: id, name: "上次的 Mac"))
+                return
+            }
+            #endif
+            central.scanForPeripherals(withServices: [Radio.service], options: nil)
         case .unknown: break
-        case .poweredOff: fail("请先打开手表蓝牙。")
-        case .unauthorized: fail("请在手表的隐私与安全性设置中允许 TizzyQ Dot 使用蓝牙。")
+        case .poweredOff: fail("请先打开本机蓝牙。")
+        case .unauthorized: fail("请在本机的隐私与安全性设置中允许 TizzyQ Dot 使用蓝牙。")
         default: fail("蓝牙暂不可用，请稍后再试。")
         }
     }
@@ -182,7 +236,9 @@ final class WatchLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
         peers[id] = peripheral
         devices.removeAll { $0.id == id }
         let isLast = id.uuidString == lastMac
-        let found = NearbyMac(id: id, name: name)
+        let value = RSSI.intValue
+        let found = NearbyMac(id: id, name: String(name.prefix(52)),
+                              signal: (-126...0).contains(value) ? value : nil)
         if isLast {
             devices.insert(found, at: 0)
             if tryingLastMac, now <= quickUntil { connect(found) }
@@ -190,24 +246,33 @@ final class WatchLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
-        guard central === manager, peripheral === mac else { return }
+        guard central === manager, peripheral === mac, phase == .connecting else { return }
+        if cachedUntil != nil { cachedUntil = now + 5 }
         peripheral.discoverServices([Radio.service])
     }
 
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
-        if central === manager, peripheral === mac { fail("无法连接，请检查 Mac 是否已开始接收。") }
+        guard central === manager, peripheral === mac else { return }
+        if cachedUntil != nil { start() }
+        else { fail("无法连接，请检查 Mac 是否已开始接收。") }
     }
 
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral,
                         error: Error?) {
-        if central === manager, peripheral === mac { fail("与 Mac 的连接已断开。") }
+        guard central === manager, peripheral === mac else { return }
+        if cachedUntil != nil { start() }
+        else { fail("与 Mac 的连接已断开。") }
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         guard peripheral === mac else { return }
         guard error == nil, let s = peripheral.services?.first(where: { $0.uuid == Radio.service })
-        else { fail("未找到 TizzyQ Dot 服务。"); return }
-        peripheral.discoverCharacteristics([Radio.key, Radio.input, Radio.status], for: s)
+        else {
+            if cachedUntil != nil { start() }
+            else { fail("未找到 TizzyQ Dot 服务。") }
+            return
+        }
+        peripheral.discoverCharacteristics([Radio.key, Radio.input, Radio.status, Radio.hello], for: s)
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService,
@@ -223,6 +288,9 @@ final class WatchLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
             fail("请使用同一安装包内的 Mac 端。")
             return
         }
+        cachedUntil = nil
+        hello = chars.first(where: { $0.uuid == Radio.hello && $0.properties.contains(.write) })
+        kind = hello == nil ? .legacy : .local
         key = k
         status = s
         input = i
@@ -235,17 +303,23 @@ final class WatchLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
 
     private func sendKeyPart() {
         guard let key = key, !keyWrites.isEmpty else { return }
-        mac?.writeValue(keyWrites.removeFirst(), for: key, type: .withResponse)
+        let part = keyWrites.removeFirst()
+        if let hello, part.first == 1 {
+            mac?.writeValue(Data([kind.rawValue]) + part, for: hello, type: .withResponse)
+        } else {
+            mac?.writeValue(part, for: key, type: .withResponse)
+        }
     }
 
     func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic,
                     error: Error?) {
         guard peripheral === mac else { return }
         guard error == nil else { fail("Mac 未接受请求，请断开旧连接后重试。"); return }
-        if characteristic.uuid == Radio.key {
+        if characteristic.uuid == Radio.key || characteristic.uuid == Radio.hello {
             if !keyWrites.isEmpty { sendKeyPart(); return }
             if let channel = channel {
                 exchange = nil
+                handshakeMS = max(1, Int((now - began) * 1000))
                 phase = .confirm(channel.code)
                 deadline = now + 65
                 poll()
@@ -254,7 +328,8 @@ final class WatchLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
             }
         } else if characteristic.uuid == Radio.input {
             writePending = false
-            flush()
+            if testing { testReading = true; poll() }
+            else { flush() }
         }
     }
 
@@ -267,7 +342,7 @@ final class WatchLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
         }
         if characteristic.uuid == Radio.key, let exchange = exchange, channel == nil {
             do {
-                channel = try exchange.establish(peer: data, onMac: false)
+                channel = try exchange.establish(peer: data, onMac: false, kind: kind)
                 keyWrites = KeyParts.split(exchange.publicKey, start: 3)
                 sendKeyPart()
             } catch { fail("配对数据无效。") }
@@ -284,6 +359,13 @@ final class WatchLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
                     // Remember an opaque device identifier only, never a session key.
                     UserDefaults.standard.set(peripheral.identifier.uuidString, forKey: "lastMacID")
                     phase = .connected
+                }
+                if testReading, let started = testStarted {
+                    let ms = max(1, Int((now - started) * 1_000))
+                    testMessage = "双向验证通过 · 往返约 \(ms) 毫秒"
+                    testReading = false
+                    testStarted = nil
+                    testing = false
                 }
                 deadline = now + 12
             default: fail("配对响应无效。")

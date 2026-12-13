@@ -2,9 +2,6 @@
 watch_app="$app/Watch/TizzyQDotWatch.app"
 watch_id=""
 watch_log="$build/watch.log"
-verify_install() {
-  xcrun --sdk macosx swift Support/VerifyInstall.swift "$@"
-}
 watch_incomplete() {
   printf '\n%s · %s\n' "$watch_name" "$1" >&2
   watch_steps
@@ -63,7 +60,7 @@ watch_prepare() {
     echo "准备 $watch_name 的开发签名…"
     "$xc" -project "$project" -scheme TizzyQDotWatch -configuration Debug \
       -destination "platform=watchOS,id=$watch_id" -destination-timeout 60 -derivedDataPath "$build/Phone" \
-      -allowProvisioningUpdates -allowProvisioningDeviceRegistration TEAM_ID="$team" ONLY_ACTIVE_ARCH=NO \
+      -allowProvisioningUpdates -allowProvisioningDeviceRegistration TEAM_ID="$team" BUNDLE_PREFIX="$prefix" ONLY_ACTIVE_ARCH=NO \
       build >>"$watch_log" 2>&1 ||
       echo "Xcode 未完成手表预构建。将检查手机内嵌包的签名和设备授权。"
   else

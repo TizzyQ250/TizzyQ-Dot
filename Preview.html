@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<title>TizzyQ Dot 3.4 · 双表体验</title>
+<title>TizzyQ Dot 3.5 · 双表体验</title>
 <style>
 *{box-sizing:border-box}
 :root{--mint:#63f2c2;--lilac:#c7b5ff;--slate:#241f33;color-scheme:dark}
@@ -951,6 +951,87 @@ body:has(#wearHelp[open]){overflow:hidden}
 .scene:has(#modelLink[hidden]) #phone{margin-left:auto}
 .scene:has(#modelLink[hidden])::before{content:"第三方文字对话";font-size:13px;color:var(--ice)}
 @media(max-width:360px){.scene:has(#modelLink[hidden])::before{font-size:11px}}
+
+/* 3.5 · Conversation, local device tests and Mac pairing. */
+#shelfOpen{width:36px;height:36px;flex:none;border-radius:50%;box-shadow:var(--glass);background:#cce1ff15;display:grid;place-items:center;color:#e1f6ff}
+#shelfOpen svg{width:19px;height:19px}
+#shelfOpen:disabled{opacity:.5}
+#macShortcut{display:inline-flex;align-items:center;gap:5px;color:var(--mint)}
+#macShortcut svg{width:15px;height:15px}
+#shelf{position:fixed;inset:auto;max-width:92vw;max-height:91svh;padding:19px 18px;margin:0;overflow:auto;overscroll-behavior:contain;flex-direction:column;gap:13px;color:#f6f7ff;border:1px solid #faffff2b;border-radius:28px;background:radial-gradient(ellipse at 95% 0,#4f5284a1,transparent 66%),linear-gradient(155deg,#312e55,#17192f 75%);box-shadow:var(--glass),0 16px 60px #05071980;scrollbar-width:thin}
+#shelf[open]{display:flex;animation:openShelf .26s ease-out}
+@keyframes openShelf{from{transform:translateX(-38px);opacity:0}to{transform:translateX(0);opacity:1}}
+#shelf::backdrop{backdrop-filter:blur(3px);background:#0b092680}
+#shelf h2{font-size:21px;font-weight:650;margin:0}
+#shelf h3{margin:4px 0 0;font-size:15px}
+#shelf p{font-size:13px;color:#d1cfe9;margin:0;line-height:1.65}
+#shelf svg{width:17px;height:17px;flex:none}
+#shelf .shelfAction,.shelfRow{display:flex;align-items:center;gap:7px}
+#shelf .shelfAction{padding:9px 14px;justify-content:center;border-radius:17px;background:#ecebff18;min-height:38px;font-weight:570}
+#shelf .mintButton{background:var(--mint);color:#121934}
+#shelf #closeShelf{border-radius:50%;width:34px;height:34px;line-height:30px;font-size:20px;background:#ffffff13}
+#shelf .shelfRow{gap:2px;border-radius:17px;padding:5px 4px 5px 7px}
+.shelfRow+.shelfRow{margin-top:3px}
+.shelfRow.current{background:#7bf6df15;box-shadow:inset 0 0 0 1px #aaeae54f;color:#a0f7e4}
+.shelfPick{display:flex;flex-direction:column;gap:4px;text-align:left;flex:1;min-width:0;padding:6px}
+.shelfPick b,.shelfPick small{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shelfPick b{font-size:14px}
+.shelfPick small{font-size:11px;color:#d0d2eb}
+#shelf .rowAction{display:grid;place-items:center;width:34px;height:40px;flex:none;color:#d2d6f3}
+#shelf .rowAction:hover{background:#fff1;border-radius:12px}
+#shelf .destructive{color:#ffb2c4}
+#shelf label{display:flex;gap:7px;align-items:center;border-radius:14px;padding:10px 13px;box-shadow:inset 0 0 0 1px #ffffff29;background:#0c0c2445}
+#shelf label:focus-within{box-shadow:inset 0 0 0 1px var(--mint)}
+#shelf input{flex:1;min-width:0;outline:none;border:none;color:inherit;font:inherit;font-size:16px;background:none}
+#shelf input::placeholder{color:#c7c6df}
+#shelf .shelfBottom{border-top:1px solid #ffffff21;display:grid;gap:10px;padding-top:12px;margin-top:auto;font-size:13px}
+#shelf .editActions{display:flex;gap:10px;flex-wrap:wrap}
+#shelf .shelfNotice{overflow-wrap:anywhere}
+#shelf button:disabled{opacity:.5;cursor:default}
+#other .diagBox{background:linear-gradient(135deg,#949af321,#bff3ff09);padding:17px 16px;border-radius:21px;box-shadow:var(--glass);margin-top:15px}
+#other .diagBox h2{margin:0;font-size:18px;color:var(--mint)}
+#other .diagBox p{margin:8px 0 0;font-size:13px}
+#other .lineStatus{font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#e2dff5;padding:9px 0}
+#other .lineStatus b{color:var(--mint);font-weight:560;text-align:right}
+#other .lineStatus b.later{color:#ffd1a2}
+#other .lineStatus+.lineStatus{border-top:1px solid #fff1}
+#other .lineStatus span{display:flex;align-items:center;gap:7px}
+#other .lineStatus svg{width:16px;height:16px;color:var(--lilac)}
+#other .diagButton{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--mint);border:1px solid #91f6ef37;min-height:34px;border-radius:30px;padding:0 11px;white-space:nowrap}
+#other .diagButton svg{width:15px;height:15px}
+#other .diagControls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}
+#other .diagControls button{padding:8px 12px;border-radius:16px;font-size:13px;background:#fff1;box-shadow:var(--glass)}
+#other .diagControls button[aria-pressed=true]{background:#9afbe31a;color:var(--mint)}
+#other input[type=checkbox]{width:20px;height:20px;accent-color:var(--mint)}
+#other .pairFirst{color:var(--mint);font-size:28px;font-variant-numeric:tabular-nums;font-weight:650;letter-spacing:4px}
+#other .macCheckGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0 0}
+#other .macCheckGrid .diagBox{margin:0;text-align:center;padding:16px 5px}
+#other .macCheckGrid svg{display:block;width:32px;height:32px;color:var(--ice);margin:0 auto 9px}
+#other .macCheckGrid b{font-size:13px}
+#other .macCheckGrid p{margin:5px 0 0;font-size:12px}
+#other .macCheckGrid .pairFirst{font-size:clamp(18px,4.5vw,26px);letter-spacing:2px}
+#other .macCheckGrid .item{margin:10px auto 0}
+#other .subtleLink{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mint);height:32px;margin-top:10px}
+#other .subtleLink svg{width:17px;height:17px}
+#other .diagnosed p{font-size:13px;line-height:1.65}
+#other .healthProbe{margin-top:14px}
+#other .healthProbe summary{display:flex;align-items:center;gap:6px;padding:3px 0}
+#other .healthProbe summary svg{width:16px;height:16px}
+#other .healthProbe summary:after{content:'⌄';margin-left:auto;font-size:19px}
+#other .healthProbe[open] summary:after{transform:rotate(180deg)}
+#other .healthProbe p{font-size:13px;margin-top:5px}
+#other .healthProbe .tool-actions{margin-top:9px}
+@media(max-width:885px){#shelfOpen{width:31px;height:31px}#shelfOpen svg{width:16px;height:16px}#modelLink{gap:4px}}
+@media(max-width:850px) and (min-width:731px){#dotEntry:not([hidden])+#phone span{display:none}#modelLink svg:first-child{display:none}}
+@media(max-width:415px){#modelLink{gap:4px}#dotEntry:not([hidden])+#phone span{display:none}#modelLink{padding-inline:8px}}
+@media(max-width:365px){#modelLink svg:first-child,#dotEntry svg{display:none}#dotEntry{padding-inline:8px}.scene:has(#dotEntry:not([hidden])){gap:5px}#other .diagButton{padding-inline:9px}#other .diagBox{padding:13px}#other .lineStatus{font-size:12px}}
+@media(prefers-reduced-motion:reduce){#shelf[open]{animation:none}}
+#shelf .shelfWeb{padding:13px;background:#c8c4ff0f;border:1px solid #d3d3ff1f;border-radius:17px;display:grid;gap:7px}
+#shelf .shelfWeb b{font-size:14px;color:var(--mint)}
+#shelf .shelfActions{display:grid;grid-template-columns:auto auto;gap:7px}
+#shelf .shelfActions .shelfAction{font-size:13px;padding:10px 3px}
+#shelf #threadList{overflow-y:auto;overscroll-behavior:contain;min-height:108px;scrollbar-width:thin;flex:1}
+@media(max-width:365px){#shelf{padding:16px 13px}#shelf .shelfActions .shelfAction{gap:4px;font-size:12px}}
 </style>
 </head>
 <body class="story">
@@ -983,7 +1064,7 @@ body:has(#wearHelp[open]){overflow:hidden}
 <header>
   <div class="logo">
     <svg width="30" height="32" viewBox="0 0 30 32" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 6V4q0-2 2-2h7q2 0 2 2v2M9 26v2q0 2 2 2h7q2 0 2-2v-2"/><rect x="4" y="6" width="21" height="20" rx="6"/><path d="M28 11v4M11 12l7.9 3.5-3.7 1.2-1.2 3.5z" stroke-linejoin="round"/></svg>
-    TizzyQ <span>Dot</span><small>3.4</small>
+    TizzyQ <span>Dot</span><small>3.5</small>
   </div>
   <div class="previewTools">
     <div id="sizePick" role="group" aria-label="切换模拟表款">
@@ -996,6 +1077,7 @@ body:has(#wearHelp[open]){overflow:hidden}
   <button class="backhome" data-do="start" hidden>‹　主屏</button>
   <button class="reset" aria-label="重新开始" data-do="reset"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8A7 7 0 1 1 4 14M3 3.5V8h4.5"/></svg>重新开始</button>
 </header>
+<dialog id="shelf" aria-labelledby="shelfTitle"></dialog>
 <dialog id="wearHelp" aria-labelledby="helpTitle">
   <div class="helpTop"><span id="helpModel"></span><button id="closeHelp" aria-label="关闭安装步骤" autofocus>×</button></div>
   <h2 id="helpTitle">在 iPhone 上安装到手表</h2>
@@ -1023,6 +1105,7 @@ body:has(#wearHelp[open]){overflow:hidden}
     <div class="bridge" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <section class="dialog" aria-label="TizzyQ 本地互动">
       <div class="scene">
+        <button id="shelfOpen" data-do="historyOpen" aria-label="对话历史" title="对话历史" aria-haspopup="dialog" aria-controls="shelf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="4"/><path d="M9 4v16M5.5 8H6m-.5 4H6"/></svg></button>
         <button id="modelLink" title="模型与记忆" data-do="models"></button>
         <button id="dotEntry" data-do="nativeDot" aria-label="原生 Dot" title="原生 Dot"></button>
         <button id="phone" role="switch" aria-checked="true" title="点击模拟 iPhone 断开或连接" data-do="phone">
@@ -1044,7 +1127,7 @@ body:has(#wearHelp[open]){overflow:hidden}
           <button id="queryMic" aria-label="模拟语音提问" title="模拟语音提问" data-do="voiceAsk"></button>
           <button id="send" aria-label="发送" data-do="send" disabled><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button>
         </div>
-        <div class="legend"><span id="note">本页仅用预设回复，不向 AI 服务发送内容。</span><button data-do="clear" hidden>清空对话</button></div>
+        <div class="legend"><span id="note">本页仅用预设回复，不向 AI 服务发送内容。</span><button data-do="clear" hidden>清空当前窗口</button><button data-do="macLink" id="macShortcut"></button></div>
       </div>
       <div id="other" hidden></div><nav class="dock" aria-label="体验功能"></nav>
     </section>
@@ -1059,7 +1142,7 @@ body:has(#wearHelp[open]){overflow:hidden}
   </div>
   <div class="helper" aria-live="polite"><h2 id="step"></h2><span id="tip"></span></div>
 </main>
-<footer><strong>本地模拟 · 不会联网、读取健康数据或连接设备</strong><span>Ultra 3 · Series 6　 /　 iPhone　 /　 MacBook</span><div id="download" hidden><a id="guide" href="./Install.html">安装指南　↗</a><a href="./TizzyQ-Dot.zip" download><svg width="19" height="19" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M10 2v10M6 8l4 4 4-4M3 13v4h14v-4"/></svg>下载 3.4 工程</a></div></footer>
+<footer><strong>本地模拟 · 不会联网、读取健康数据或连接设备</strong><span>Ultra 3 · Series 6　 /　 iPhone　 /　 MacBook</span><div id="download" hidden><a id="guide" href="./Install.html">安装指南　↗</a><a href="./TizzyQ-Dot.zip" download><svg width="19" height="19" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M10 2v10M6 8l4 4 4-4M3 13v4h14v-4"/></svg>下载 3.5 工程</a></div></footer>
 <script>
 'use strict';
 const $ = sel => document.querySelector(sel);
@@ -1341,8 +1424,9 @@ const moodList=Object.keys(moodNames);
 const input=$('#query'), historyBox=$('#history'), opt=$('#options'), panel=$('#other');
 const $all=selector=>document.querySelectorAll(selector);
 let phone=true, messages=[], pending=null, lastQ='', topic='', speaker=null, localVoice=null, autoVoice=false, modeTool='', moodIndex=1, petStep=0, breathTimer=0, breathStart=0, visitTimer=0, quickMap=[], nameTag='';
-const storyViews=['xemHub','workouts','accountHub','relayHub','codexHub','connectivity','nativeDot','live','projects','images','imgReview','imgWait','imgResult','models','sound','webwaiting','health','handoff','macSample','start','ask','reply','wait','failed','tools','breath','done','gallery','greet','webinfo'];
+const storyViews=['macLink','voiceCheck','xemHub','workouts','accountHub','relayHub','codexHub','connectivity','nativeDot','live','projects','images','imgReview','imgWait','imgResult','models','sound','webwaiting','health','handoff','macSample','start','ask','reply','wait','failed','tools','breath','done','gallery','greet','webinfo'];
 function changeView(key){
+ clearTimeout(macTimer);if(macStage==='scan'||macStage==='pair')macStage='off';
  clearTimeout(checkTimer);
  if(phase==='live')stopLive();
  const story=storyViews.includes(key);
@@ -1367,7 +1451,7 @@ function phoneStatus(){
  if(dot){dot.textContent='iPhone '+(phone?'已连接':'离线');dot.classList.toggle('offline',!phone)}
 }
 function homeScreen(mood='wave',caption='TizzyQ Dot · 点我'){
- watch.innerHTML='<div class="watchStatusLine"><button id="watchPhone" title="连接检查" aria-label="连接检查" data-do="connectivity"></button><button class="dotEntry" data-do="dotTask">'+icon('mail')+'原生 Dot</button></div><button aria-label="TizzyQ Dot · 点我" class="hero-pet" data-do="greet">'+pet(mood)+'<span class="watch-note '+(phase==='greet'?'helloText':'')+'">'+caption+'</span></button>'+
+ watch.innerHTML='<div class="watchStatusLine"><button id="watchPhone" title="点按检查连接" aria-label="检查与 iPhone 的连接" data-do="connectivity"></button><button class="dotEntry" data-do="dotTask">'+icon('mail')+'原生 Dot</button></div><button aria-label="TizzyQ Dot · 点我" class="hero-pet" data-do="greet">'+pet(mood)+'<span class="watch-note '+(phase==='greet'?'helloText':'')+'">'+caption+'</span></button>'+
  '<div class="row watch-talk">'+btn('live',icon('live')+'通话','primary begin')+voiceIcon('voiceAsk','听写提问')+btn('ask',messages.length?'继续聊':'打字问','asknow')+'</div>'+
  '<div class="row pair-buttons homeActions"><button class="btn net" aria-label="联网查" title="联网查" data-do="webinfo">'+icon('globe')+'</button>'+btn('images','画图')+btn('tools','工具')+btn('home','遥控')+'</div>';phoneStatus();
 }
@@ -1408,11 +1492,269 @@ const route=()=>'<div class="routeStrip"><span>'+icon('wrist')+'Watch</span><i><
 const voiceLine=()=>'<div class="voiceLine'+(voiceDemo?'':' rest')+'">'+[18,38,57,81,34,65,100,78,42,61,90,45,67,34,49,26,12].map((h,i)=>'<i style="--h:'+h+'%;--d:'+(-.21*i)+'s"></i>').join('')+'</div>';
 const dock=$('.dock');
 dock.innerHTML=dockActions.map(([k,i,t])=>btn(k,icon(i)+t)).join('');
+// Demonstration state lives only in this document. Never persist entered text or use a service.
+const shelf=$('#shelf'), shelfOpen=$('#shelfOpen');
+let threadSeq=0, threadID=0, demoThreads=[], shelfSearch='', shelfMode=true, lastThreadUse=0;
+const seedThread=(title,question,answer,mood,topic)=>({id:++threadSeq,title,sample:true,model:modelName,turns:[{who:'mine',txt:question},{who:'them',txt:answer,mood,topic}],draft:'',updated:++lastThreadUse});
+function resetShelf(){
+ threadSeq=0;lastThreadUse=0;shelfSearch='';shelfMode=true;
+ demoThreads=[
+ seedThread('周五的演示准备','三分钟的分享怎么讲？','① 写一句核心观点。② 选三页内容。③ 用手表试着翻页，讲一遍。','focus','ready'),
+ seedThread('藏在表盘里的星星','讲个故事','有颗小星星迷路了。我抖抖龙翼，把它藏进你的表盘里。','look','story')];
+ threadID=++threadSeq;
+}
+resetShelf();
+const currentThread=id=>demoThreads.find(row=>row.id===id);
+const documentTitle=t=>t.title||t.turns[0]?.txt||t.draft||'新对话';
+function archiveThread(){
+ if(!shelfMode||activeSnippet>=0||pending)return;
+ const turns=messages.filter(m=>m.who==='mine'||m.who==='them').map(m=>({...m}));
+ while(turns.length&&turns.at(-1).who!=='them')turns.pop();
+ const draft=input.value;
+ if(!turns.length&&!draft.trim())return;
+ let row=currentThread(threadID);
+ if(!row){row={id:threadID,title:'',sample:false};demoThreads.push(row)}
+ if(row.turns?.at(-1)?.txt!==turns.at(-1)?.txt||row.turns?.length!==turns.length||row.draft!==draft||!row.updated)row.updated=++lastThreadUse;
+ if(!row.turns||row.turns.at(-1)?.txt!==turns.at(-1)?.txt||row.turns.length!==turns.length)row.model=modelName;
+ row.turns=turns;row.draft=draft;
+ demoThreads.sort((a,b)=>b.updated-a.updated);
+ if(demoThreads.length>24)demoThreads.length=24;
+}
+function isolateChat(){
+ archiveThread();clearChat();threadID=++threadSeq;voiceQuestion=false;
+}
+function positionShelf(){
+ const base=$('.dialog').getBoundingClientRect();
+ const w=Math.min(373,innerWidth*.91,base.width-8);
+ const h=Math.min(innerHeight*.88,Math.max(544,base.height));
+ shelf.style.width=w+'px';shelf.style.height=h+'px';
+ shelf.style.left=clip(base.left,8,innerWidth-w-8)+'px';
+ shelf.style.top=clip(base.top,8,innerHeight-h-8)+'px';
+}
+window.addEventListener('resize',()=>{if(shelf.open)positionShelf()});
+const renameMark='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M14 6l4 4M4 20l5-1L21 7l-4-4L5 15Z"/></svg>';
+const removeMark='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m-9 0 1 15h10l1-15M10 10v7m4-7v7"/></svg>';
+function shelfRows(){
+ const search=shelfSearch.trim().toLowerCase();
+ const list=demoThreads.filter(t=>[documentTitle(t),t.draft,...t.turns.map(m=>m.txt)].some(text=>text.toLowerCase().includes(search)));
+ $('#threadList').innerHTML=list.map(t=>'<div class="shelfRow '+(t.id===threadID?'current':'')+'">'+
+ '<button class="shelfPick" data-do="restoreThread'+t.id+'"><b>'+esc(documentTitle(t))+'</b>'+
+ '<small>'+(t.sample?'示例 · ':'')+(t.id===threadID?'当前 · ':'')+(t.draft?'草稿 · ':'')+t.turns.length/2+' 轮 · '+esc(t.model)+'</small></button>'+
+ '<button class="rowAction" aria-label="重命名 '+esc(documentTitle(t))+'" data-do="nameThread'+t.id+'">'+renameMark+'</button>'+
+ '<button class="rowAction destructive" aria-label="删除 '+esc(documentTitle(t))+'" data-do="eraseThread'+t.id+'">'+removeMark+'</button></div>').join('')||
+ '<p>'+(search?'没有匹配的对话。试试问题中的关键词。':shelfMode?'还没有对话，发出第一条消息后再回来看看。':'本页已暂停记录。')+'</p>';
+}
+function drawShelf(){
+ shelf.innerHTML='<div class="between"><h2 id="shelfTitle">对话历史</h2><button aria-label="收起对话历史" data-do="hideShelf" id="closeShelf">×</button></div>'+
+ '<div class="shelfActions">'+btn('newThread',icon('chat')+'新对话','shelfAction mintButton')+btn('shelfWeb',icon('globe')+'ChatGPT 网页','shelfAction')+'</div>'+
+ '<label>'+icon('search')+'<input type="search" id="threadSearch" placeholder="搜索标题或内容" aria-label="搜索对话" autocomplete="off" value="'+esc(shelfSearch)+'" maxlength="80"></label>'+
+ '<div id="threadList"></div><div class="shelfBottom"><div class="between"><button data-do="toggleShelf" aria-pressed="'+shelfMode+'">在此 iPhone 保存 · '+(shelfMode?'开':'关')+'</button>'+
+ '<button class="destructive" data-do="wipeThreads" '+(!demoThreads.length?'disabled':'')+'>清空历史</button></div>'+
+ '<p>本页只模拟普通聊天，最多展示 24 段，刷新即清空。正式版可在本机保存。</p></div>';
+ shelfRows();
+ if(activeSnippet>=0){
+  $('#threadList').innerHTML='<p>已启用项目摘录。先在「项目」中关闭摘录，再切换普通对话。</p>'+btn('manageSnippet','管理项目','shelfAction');
+  $('[data-do=newThread]').disabled=true;
+  $('#threadSearch').disabled=true;
+ }
+ $('#threadSearch').oninput=e=>{shelfSearch=e.target.value;shelfRows()};
+}
+function showShelf(){
+ if(phase==='wait'||phase==='live')return;
+ archiveThread();shelfSearch='';drawShelf();shelf.showModal();positionShelf();shelf.scrollTop=0;
+}
+shelf.onclick=e=>{
+ if(e.target!==shelf)return;
+ const r=shelf.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)shelf.close();
+};
+function presentThread(id){
+ const saved=currentThread(id);
+ shelf.close();activeSnippet=-1;appliedExcerpt='';voiceQuestion=false;clearChat();
+ threadID=saved?.id??++threadSeq;
+ if(saved){
+  messages=saved.turns.map(m=>({...m}));
+  trimMemory();topic=messages.at(-1)?.topic||'';lastQ=messages.findLast(m=>m.who==='mine')?.txt||'';
+ }
+ show(messages.length?'reply':'start');
+ if(saved?.draft){input.value=saved.draft;updateInput()}
+}
+function editShelf(key,id){
+ const t=currentThread(id),renaming=key==='nameThread',all=key==='wipeThreads';
+ if(!all&&!t)return;
+ shelf.innerHTML='<h2 id="shelfTitle">'+(renaming?'重命名对话':all?'清空对话历史？':'删除这段对话？')+'</h2>'+
+ (renaming?'<label><input id="threadName" maxlength="48" aria-label="新标题" value="'+esc(documentTitle(t).slice(0,48))+'"></label>':
+  '<p class="shelfNotice">'+(all?'这会清除本页的历史对话和其中的草稿。':'「'+esc(documentTitle(t))+'」及其中的草稿会一并移除。')+'</p>')+
+ '<div class="editActions">'+btn('shelfBack','取消','shelfAction')+btn('confirmShelf',renaming?'保存':all?'确认清空':'确认删除','shelfAction '+(renaming?'mintButton':'destructive'))+'</div>';
+ const field=$('#threadName'),confirm=$('[data-do=confirmShelf]');
+ confirm.onclick=()=>{
+  if(renaming){
+   if(!field.value.trim())return;
+   t.title=field.value.trim();shelfSearch='';
+  }else{
+   demoThreads=all?[]:demoThreads.filter(row=>row.id!==id);
+   if(all&&activeSnippet<0||id===threadID)presentThread(0);
+  }
+  if(shelf.open)drawShelf();
+ };
+ if(field){
+  field.focus();field.select();
+  field.oninput=()=>{confirm.disabled=!field.value.trim()};
+  field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)confirm.click()};
+ }
+}
+function shelfAction(key){
+ if(key==='historyOpen')showShelf();
+ else if(key==='webInvite'){showShelf();shelfWeb('shelfWeb');$('#shelfTitle').textContent='手机接续 · ChatGPT 网页'}
+ else if(key==='hideShelf')shelf.close();
+ else if(['shelfWeb','webInside','webOutside','webBookmark'].includes(key))shelfWeb(key);
+ else if(key==='newThread')presentThread(0);
+ else if(key==='manageSnippet'){shelf.close();show('projects')}
+ else if(key==='toggleShelf'){shelfMode=!shelfMode;drawShelf()}
+ else if(key==='shelfBack')drawShelf();
+ else if(key==='confirmShelf')return true;
+ else if(key==='wipeThreads')editShelf(key,0);
+ else{
+  const match=key.match(/^(restoreThread|nameThread|eraseThread)(\d+)$/);
+  if(!match)return false;
+  const id=Number(match[2]);
+  if(match[1]==='restoreThread')openSaved(id);else editShelf(match[1],id);
+ }
+ return true;
+}
+function shelfWeb(key){
+ const inside=key==='webInside',outside=key==='webOutside',book=key==='webBookmark';
+ const title=inside?'应用内浏览器':outside?'系统浏览器':book?'周五演示 · 示例书签':'';
+ const hint=inside?'在 iPhone 应用内打开 ChatGPT 官方网页。登录状态由浏览器管理。':outside?'在 iPhone 的默认浏览器打开 ChatGPT。若已有会话，可能可以直接继续。':book?'书签只保存网页地址。打开后需要登录有权查看此对话的 ChatGPT 账户。':'';
+ shelf.innerHTML='<div class="between"><h2 id="shelfTitle">ChatGPT 网页</h2>'+btn('shelfBack','返回','shelfAction')+'</div>'+
+ '<p>这是离线预览，不会打开网页或登录。正式版在 chatgpt.com 登录后，可从网页访问对话和项目。</p>'+
+ btn('webInside',icon('globe')+'应用内浏览器','shelfAction '+(inside?'mintButton':''))+
+ btn('webOutside',icon('forward')+'系统浏览器','shelfAction '+(outside?'mintButton':''))+
+ '<h3>已保存书签</h3>'+btn('webBookmark',icon('bookmark')+'周五演示 · 示例对话','shelfAction '+(book?'mintButton':''))+
+ (title?'<div class="shelfWeb" role="status"><b>'+title+'</b><p>'+hint+'</p></div>':'')+
+ '<div class="shelfBottom"><p>网页登录与 API 密钥分开。网页聊天不会自动加入本机历史或同步到手表。</p></div>';
+}
+function openSaved(id){
+ const row=currentThread(id);
+ if(!row)return;
+ if(row.model===modelName){presentThread(id);return}
+ shelf.innerHTML='<h2 id="shelfTitle">使用当前模型继续？</h2>'+
+ '<p>这段对话原来使用 '+esc(row.model)+'。继续后，新消息将使用 '+esc(modelName)+'。预览不会联网。</p>'+
+ '<div class="editActions">'+btn('shelfBack','取消','shelfAction')+btn('confirmShelf','继续对话','shelfAction mintButton')+'</div>';
+ $('[data-do=confirmShelf]').onclick=()=>presentThread(id);
+}
+
+
+const realtimeOptions=['gpt-realtime-2.1-mini','gpt-realtime-2.1','gpt-realtime-1.5'];
+const speechOptions=['gpt-4o-mini-tts','tts-1','tts-1-hd'];
+const basicVoices=['系统中文','Alloy','Ash','Coral','Echo','Fable','Onyx','Nova','Sage','Shimmer'];
+let callModel=realtimeOptions[0], speechModel=speechOptions[0], myTranscript=true;
+let micDenied=false, diagCount=0, macStage='off',macCode='',macKnown=false,macRounds=0,macTimer=0,macVerified=false;
+let healthIssue='partial',healthPhase='';
+const statusRow=(symbol,name,result,warning=false)=>'<div class="lineStatus"><span>'+icon(symbol)+esc(name)+'</span><b class="'+(warning?'later':'')+'">'+esc(result)+'</b></div>';
+const switchDemo=(id,label,active)=>'<button aria-pressed="'+active+'" data-do="'+id+'">'+label+'</button>';
+function voiceDiagnostics(){
+ watch.innerHTML=pet(micDenied?'wonder':'smile','small')+'<b class="state">语音自检</b><div class="status-short">iPhone · 模拟状态</div>'+btn('sound','返回声音','primary')+btn('connectivity','连接检查','watch-choice');
+ panel.innerHTML='<div class="between dotNav"><h1>语音自检</h1>'+btn('sound','声音设置','small-btn')+'</div>'+
+ '<p>以下为 iPhone 模拟状态，不启动麦克风，不联网。</p>'+
+ '<div class="diagBox" role="status"><h2>'+(micDenied?'请检查麦克风权限':'示例设备已就绪')+'</h2>'+
+ statusRow('mic','手机麦克风',micDenied?'未授权':'已允许',micDenied)+statusRow('sound','语音识别','已允许')+statusRow('translate','普通话听写','可用')+
+ statusRow('speak','声音输出','手机扬声器')+statusRow('activity','媒体音量','65%')+statusRow('model','OpenAI 密钥','已设置 · 未验证')+statusRow('live','通话模型',callModel)+
+ statusRow('speak','朗读模型',voiceName==='系统中文'?'系统中文':realtime?callModel:speechModel)+statusRow('wrist','Apple Watch',phone?'已连接':'离线',!phone)+
+ (diagCount?'<p>已模拟检查 '+diagCount+' 次。不验证模型额度与云服务可用性。</p>':'')+'</div>'+
+ bar(item('voiceRefresh','retry','重新检查','primary'),item('micDemo','mic',micDenied?'模拟恢复授权':'模拟未授权'),item('voiceProbe','speak',voiceDemo?'停止试音':'本机试音'))+
+ '<details class="diagBox"><summary>本机测麦克风</summary><p>正式版要先确认，再短暂开启麦克风。演示不访问你的设备。</p>'+btn('localMicDemo','模拟本机检测','diagButton')+'<p id="micResult" role="status"></p></details>'+
+ '<p class="smallprint">'+(!localVoice?'浏览器没有本地中文语音，试音仅显示模拟波形。':'试音仅播放本地系统中文语音，不使用云端模型。')+'</p>'+ (voiceDemo?voiceLine():'')+
+ (micDenied?'<div class="result"><b>在 iPhone 开放权限</b><p>打开系统设置 → 隐私与安全性 → 麦克风，允许 TizzyQ Dot，再返回应用重新检查。听写还需允许语音识别。</p></div>':'<p class="smallprint">真机听写遇到离线识别受限时，可在系统提示下决定是否允许联网识别。</p>');
+}
+function resetDiagnostics(){
+ macKnown=false;macStage='off';macRounds=0;macVerified=false;clearTimeout(macTimer);
+ callModel=realtimeOptions[0];speechModel=speechOptions[0];myTranscript=true;micDenied=false;diagCount=0;
+ healthIssue='partial';healthPhase='';
+}
+function renderMacLink(){
+ const pair=macStage==='pair',ok=macStage==='on',searching=macStage==='scan',rejected=macStage==='denied',found=macStage==='found';
+ const label=ok?'已连接':pair?'核对配对码':searching?'正在搜索…':found?'已发现设备':rejected?'连接被拒绝':'等待搜索';
+ const peer=(sign,title,status)=>'<div class="diagBox">'+icon(sign)+'<b>'+title+'</b><p>'+status+'</p>'+(pair?'<div class="pairFirst">'+macCode+'</div>':'')+'</div>';
+ watch.innerHTML=pet(ok?'happy':'search','small')+'<b class="state">Mac 遥控</b><div class="status-short">Apple Watch · 独立配对</div>'+btn('home','试试手表遥控','primary')+btn('start','返回对话','watch-choice');
+ panel.innerHTML='<div class="between dotNav"><h1>连接 Mac</h1>'+btn('start','返回对话','small-btn')+'</div>'+
+ '<p>模拟蓝牙连接。iPhone 和手表分别与 Mac 配对，不会操作真实电脑。</p>'+
+ '<div class="macCheckGrid" role="status">'+peer('phone','iPhone',label)+peer('laptop','Mac · Dot-A162',ok?'仅测连接':pair?'等待你确认':'正在接收')+'</div>'+
+ (ok?bar(item('macPing','activity','连接自检','primary'),item('macLeave','stop','断开连接'))+
+ (macVerified?'<div class="result" role="status"><b>消息往返 '+[36,41,29][macRounds%3]+' 毫秒 · 示例</b><p>已模拟收发验证消息。真机遥控还需在 Mac 允许辅助功能。</p></div>':'<p class="smallprint">连接自检只测试消息往返，不触发按键或移动指针。</p>'):
+ pair?'<div class="result"><b>两边的数字一致吗？</b><p>核对六位数字后，在模拟 Mac 上选择是否允许此次连接。</p></div>'+bar(item('macConfirm','check','允许连接','primary'), item('macDeny','stop','拒绝')):
+ found?bar(item('macPick','laptop','选择 Dot-A162','primary'),item('macLeave','stop','取消')):
+ searching?bar(item('macLeave','stop','取消搜索')):
+ bar(macKnown?item('macPick','retry','重连上次的 Mac','primary'):'',item('macFind','search','搜索附近的 Mac',macKnown?'':'primary')))+
+ '<details><summary>没有发现 Mac？</summary><p>两端打开蓝牙，Mac 启动 TizzyQ Dot 接收端，选「开始接收」或「仅测连接」。在 iPhone 允许应用使用蓝牙，再搜索附近的 Mac。</p></details>';
+ animate()
+}
+function healthChecker(){
+ const locked=healthIssue==='locked', noSign=healthIssue==='sign',partial=healthIssue==='partial';
+ const ok=!locked&&!noSign;
+ const fields=metrics.filter((m,i)=>selected.has(i));
+ const visible=partial?fields.slice(0,-1):fields;
+ const absent=partial?fields.slice(-1):[];
+ const status=locked?'设备已锁定':noSign?'签名缺少 HealthKit 能力':'已处理授权选择';
+ const report=healthPhase==='report';
+ const hint=locked?'重启后先解锁 iPhone，打开应用并重新读取。':noSign?'请在 Mac 核对 iPhone 目标的 HealthKit 能力、团队和开发签名。重新签名后覆盖安装。':'已完成权限选择并不表示每项都已授权。';
+ return '<details class="healthProbe" '+(healthPhase?'open':'')+'><summary>'+icon('activity')+'健康读取检查</summary>'+
+ '<p>模拟排查，使用本页勾选的项目。检查不会读取真实记录。</p>'+
+ '<div class="diagControls">'+[['partial','缺少部分数据'],['locked','手机锁定'],['sign','签名异常'],['all','均有记录']].map(([s,t])=>switchDemo('hkCase'+s,t,healthIssue===s)).join('')+'</div>'+
+ (healthPhase?'<div class="diagnosed" role="status">'+statusRow('heart','模拟结果',status,!ok)+'<p>'+hint+'</p></div>':'')+
+ (report&&ok?'<div class="result" role="status"><b>已读取 '+visible.length+' / '+fields.length+' 项 · 示例</b>'+visible.map(([title,value,unit,i])=>statusRow(i,title,value+' '+unit)).join('')+
+ (absent.length?'<p>'+absent[0][0]+' 暂无可用记录。请检查数据来源、读取类别及日期范围。缺失项不会算作零。</p>':'')+'</div>':'')+
+ bar(item('hkCheck','activity','检查所选项目',healthPhase?'':'primary'),healthPhase&&ok?item('hkRead','retry',report?'重新读取':'读取并预览今日汇总','primary'):'')+
+ '<p>在 iPhone 的健康 App → 头像 → App 与服务 → TizzyQ Dot 中核对权限。</p></details>'
+}
+function healthSelection(){
+ const fields=metrics.filter((_,i)=>selected.has(i));
+ if(!healthPhase)return fields;
+ if(healthPhase!=='report'||['locked','sign'].includes(healthIssue))return [];
+ return healthIssue==='partial'?fields.slice(0,-1):fields;
+}
+function checksAction(key){
+ if(key==='modelProbe'||key==='callProbe'){audioTest(key);return true}
+ if(key==='localMicDemo'){$('#micResult').textContent=micDenied?'模拟结果 · 请在系统设置中允许麦克风。':'模拟结果 · 已收到首个音频包，麦克风已关闭。';return true}
+ if(key==='voiceProbe'){previewVoice(true);return true}
+ if(key.startsWith('hk'))sampleAnswer='';
+ if(key.startsWith('hkCase')){healthIssue=key.slice(6);healthPhase='check';renderHealth('health');return true}
+ if(key==='hkRead'||key==='hkCheck'){healthPhase=key==='hkRead'?'report':'check';renderHealth('health');return true}
+ if(key==='micDemo'||key==='voiceRefresh'){stopSample();if(key==='micDemo')micDenied=!micDenied;else diagCount++;voiceDiagnostics();animate();return true}
+ if(!['macFind','macLeave','macConfirm','macDeny','macPick','macPing'].includes(key))return false;
+ clearTimeout(macTimer);macVerified=false;
+ if(key==='macFind'){
+  macStage='scan';macTimer=setTimeout(()=>{if(phase==='macLink'&&macStage==='scan'){macStage='found';renderMacLink()}},440)
+ }else if(key==='macPick'){
+  macStage='pair';macCode=String(100000+Math.floor(Math.random()*900000))
+ }else if(key==='macConfirm'&&macStage==='pair'){
+  macStage='on';macKnown=true
+ }else if(key==='macDeny')macStage='denied';
+ else if(key==='macPing'&&macStage==='on'){macRounds++;macVerified=true}
+ else macStage='off';
+ renderMacLink();return true;
+}
+function soundTests(){
+ return '<details class="healthProbe"><summary>'+icon('live')+'语音模型与连接</summary>'+
+ '<p>下方仅模拟测试结果，不接入云服务。真机需你主动点按，使用保存的 OpenAI 密钥。</p>'+
+ bar(item('modelProbe','model','核对语音模型'),item('callProbe','live','测试通话连接'))+
+ '<div id="audioTestResult" role="status"></div></details>'
+}
+function audioTest(key){
+ const check=key==='modelProbe';
+ $('#audioTestResult').innerHTML='<div class="result"><b>'+(check?'目录可见':'模拟连接成功')+' · 示例</b>'+
+ statusRow('live','通话模型',callModel)+
+ (check?statusRow('speak','朗读模型',realtime?callModel:speechModel)+'<p>真机只查询模型目录。能看到模型不代表一定可以通话或朗读。</p>':
+ '<p>真机测试会用当前设置建立实时连接，不开启麦克风，不发送聊天、项目片段或语音，不生成回复。</p>')+'</div>';
+}
+
 function drawDock(key){
+ shelfOpen.hidden=!['start','greet','ask','reply','failed','wait'].includes(key);
+ shelfOpen.disabled=key==='wait';
  $('#modelLink').hidden=key==='xemHub';
  $('#dotEntry').hidden=!['start','greet','reply','ask','failed'].includes(key);
  $('#dotEntry').innerHTML=icon('mail')+'原生 Dot';
- const tab=['xemHub','accountHub','relayHub','codexHub','projects','nativeDot','connectivity'].includes(key)?'tools':imageViews.includes(key)?'images':['webinfo','webwaiting'].includes(key)?'webinfo':['sound'].includes(key)?'sound':['workouts','health','handoff','macSample'].includes(key)?'health':['gallery','tools','breath','done'].includes(key)?'tools':'start';
+ const tab=['macLink','xemHub','accountHub','relayHub','codexHub','projects','nativeDot','connectivity'].includes(key)?'tools':imageViews.includes(key)?'images':['webinfo','webwaiting'].includes(key)?'webinfo':['voiceCheck','sound'].includes(key)?'sound':['workouts','health','handoff','macSample'].includes(key)?'health':['gallery','tools','breath','done'].includes(key)?'tools':'start';
  dock.querySelectorAll('button').forEach(button=>button.setAttribute('aria-current',String(button.dataset.do===tab&&key!=='models')));
  $('#modelLink').innerHTML=icon('model')+'<span>'+esc(displayModel())+'</span>'+icon('down');
  $('#modelLink').setAttribute('aria-label','模型与记忆 · '+displayModel());
@@ -1432,9 +1774,9 @@ function renderModels(){
  watch.innerHTML=pet('focus','small')+'<b class="state clip">'+esc(displayModel())+'</b><div class="status-short">'+('最近 '+memory+' 轮 · 示例')+'</div>'+btn('start','返回对话','primary')+btn('sound','声音与语速','watch-choice');
  panel.innerHTML='<h1>模型与记忆</h1><p>在 iPhone 上选择 GPT 模型。实际可用的模型和功能以你的 OpenAI API 账户为准。</p><div class="controls"><label>GPT 模型<select id="pickModel">'+Object.entries(modelGroups).map(([group,values])=>'<optgroup label="'+group+'">'+options(values,modelName)+'</optgroup>').join('')+'</select></label>'+
  ('<div class="between"><span>上下文</span><div class="line">'+[8,16,32].map(n=>btn('memory'+n,n+' 轮',memory===n?'chosen':'')) .join('')+'</div></div>')+
- '<div class="sub">'+('已聊 '+count+' 轮。真机会按消息长度压缩较早的对话。')+' 更换模型或记忆轮数，会清空对话和查询。</div></div>'+
- bar(item('start','check','完成','primary'),item('sound','sound','声音设置'));
- $('#pickModel').onchange=e=>{if(e.target.value!==modelName){modelName=e.target.value;clearChat();webHistory=[];webDraft='';show('models')}};
+ '<div class="sub">'+('已聊 '+count+' 轮。真机会按消息长度压缩较早的对话。')+' 更换模型或轮数时会开始新对话。普通聊天可在左上角的历史中找回。</div></div>'+
+ bar(item('start','check','完成','primary'),item('sound','sound','声音设置'),item('voiceCheck','mic','语音自检'));
+ $('#pickModel').onchange=e=>{if(e.target.value!==modelName){isolateChat();modelName=e.target.value;webHistory=[];webDraft='';show('models')}};
 }
 function stopSample(){
  clearTimeout(voiceTimer);voiceDemo=false;stopVoice();
@@ -1461,13 +1803,13 @@ function connectPanel(probing=false){
  watch.innerHTML=pulse()+'<b class="state">'+label+'</b>'+
  '<div class="status-short">'+(ok?'往返 '+rtt+' ms · 示例':'连接检查 · 免费')+'</div>'+
  btn(retryKey,retryTitle,'primary')+btn('tools','返回工具','watch-choice');
- panel.innerHTML='<div class="between dotNav"><h1>连接检查</h1>'+btn('tools','返回工具','small-btn')+'</div>'+
- '<p>检查手表与配对 iPhone 的通信准备情况。这是本地模拟，不调用模型，不产生费用。</p>'+
+ panel.innerHTML='<div class="between dotNav"><h1>双向连接自检</h1>'+btn('tools','返回工具','small-btn')+'</div>'+
+ '<p>从 iPhone 发起自检，或点手表首页的连接状态。这里只模拟双向通信，不调用模型。</p>'+
  '<div class="connectionMeter '+(probing?'probing':phone?'ready':'absent')+'" role="status">'+pulse()+
  '<strong>'+(ok?rtt+' <small>ms</small>':probing?'…':'—')+'</strong><span>手表与 iPhone 往返时间 · 示例</span></div>'+
- '<div class="price">'+row('配对状态',label)+row('手机端应用',ok?'前台 · 已配置密钥（示例）':phone?'检查中':'请打开 iPhone 应用')+row('实时通话',readiness)+row('接话停顿',ok?pauseNames[delayMs]+' · '+delayMs+' ms':'—')+'</div>'+
+ '<div class="price">'+row('配对状态',label)+row('iPhone → Watch',ok?'已响应':'—')+row('Watch → iPhone',ok?'已响应':'—')+row('手机端应用',ok?'前台 · 已配置密钥（示例）':phone?'检查中':'请打开 iPhone 应用')+row('实时通话',readiness)+row('接话停顿',ok?pauseNames[delayMs]+' · '+delayMs+' ms':'—')+'</div>'+
  '<p class="smallprint">往返时间只反映配对通信，不检查 API 额度、网络服务或麦克风。</p>'+
- bar(item(retryKey,'retry',retryTitle,'primary'),ok?item('live','live','试试通话'):'');
+ bar(item(retryKey,'retry',retryTitle,'primary'),ok?item('live','live','试试通话'):'',item('macLink','laptop','连接 Mac'));
  if(probing)$all('[data-do="probe"]').forEach(b=>b.disabled=true)
 }
 function checkConnection(){
@@ -1516,23 +1858,28 @@ function excerptAnswer(){
 function renderSound(note=''){
  const ai=voiceName!=='系统中文';
  watch.innerHTML=pet(voiceDemo?'speaking':'wave','mood')+voiceLine()+'<b class="state">'+esc(audioLabel())+' · '+speed.toFixed(2)+'×</b>'+btn('sampleVoice',voiceDemo?'停止':'试听示例','primary');
- panel.innerHTML='<h1>声音工作室</h1><p>“嗨，我是 TizzyQ。想听一段来自月亮的消息吗？”</p><div class="controls">'+
- ('<label>音色<select id="pickVoice">'+options(realtime?realtimeVoices:voices,voiceName)+ '</select></label>')+
- (ai?'<label>朗读引擎<select id="pickEngine">'+options(['标准 TTS','Realtime'],realtime?'Realtime':'标准 TTS')+'</select></label><label>语气<select id="pickStyle">'+options(styles,voiceStyle)+'</select></label>':'')+
+ panel.innerHTML='<div class="between dotNav"><h1>声音工作室</h1>'+btn('voiceCheck',icon('mic')+'语音自检','diagButton')+'</div><p>“嗨，我是 TizzyQ。想听一段来自月亮的消息吗？”</p><div class="controls">'+
+ ('<label>音色<select id="pickVoice">'+options(realtime?realtimeVoices:speechModel===speechOptions[0]?voices:basicVoices,voiceName)+ '</select></label>')+
+ (ai?'<label>朗读引擎<select id="pickEngine">'+options(['标准 TTS','Realtime'],realtime?'Realtime':'标准 TTS')+'</select></label>'+(realtime?'':'<label>朗读模型<select id="speechModel">'+options(speechOptions,speechModel)+'</select></label>')+(realtime||speechModel===speechOptions[0]?'<label>语气<select id="pickStyle">'+options(styles,voiceStyle)+'</select></label>':''):'')+
  '<label>语速 <output id="rate">'+speed.toFixed(2)+'×</output><input id="speed" type="range" min=".75" max="1.5" value="'+speed+'" step=".05"></label>'+
  '<div class="sub" aria-live="polite">'+(note||(!localVoice?'此浏览器没有本地中文语音，试听时仅展示声波动画。':'预览仅播放设备上的中文系统语音。'))+(ai?(realtime?' 真机使用 Realtime，最多读 110 字，单独计费。':' 真机使用 TTS，最多读 260 字，单独计费。'):'')+'</div></div>'+
- bar(item('sampleVoice',voiceDemo?'stop':'speak',voiceDemo?'停止':'试听示例','primary'),item('autoSample','sound','自动朗读 · '+(autoVoice?'开':'关')))+pauseSelector();
+ bar(item('sampleVoice',voiceDemo?'stop':'speak',voiceDemo?'停止':'试听示例','primary'),item('autoSample','sound','自动朗读 · '+(autoVoice?'开':'关')))+
+ '<div class="controls"><label>通话模型<select id="callModel">'+options(realtimeOptions,callModel)+'</select></label><label>我的实时字幕<input type="checkbox" id="myTranscript" '+(myTranscript?'checked':'')+'></label></div>'+soundTests()+pauseSelector();
+ $('#callModel').onchange=e=>{callModel=e.target.value;stopSample();renderSound()};
+ $('#myTranscript').onchange=e=>{myTranscript=e.target.checked};
+ $('#speechModel')?.addEventListener('change',e=>{speechModel=e.target.value;stopSample();if(speechModel!==speechOptions[0]&&!basicVoices.includes(voiceName))voiceName='Coral';renderSound()});
  $('#pickVoice')?.addEventListener('change',e=>{stopSample();voiceName=e.target.value;if(voiceName==='系统中文')realtime=false;renderSound()});
- $('#pickEngine')?.addEventListener('change',e=>{stopSample();realtime=e.target.value==='Realtime';if(realtime&&!realtimeVoices.includes(voiceName)){voiceName='Marin';renderSound('已切换为兼容 Realtime 的 Marin。预览仅演示本地朗读。')}else renderSound()});
+ $('#pickEngine')?.addEventListener('change',e=>{stopSample();realtime=e.target.value==='Realtime';if(realtime&&!realtimeVoices.includes(voiceName)){voiceName='Marin';renderSound('已切换为兼容 Realtime 的 Marin。预览仅演示本地朗读。')}else {if(!realtime&&speechModel!==speechOptions[0]&&!basicVoices.includes(voiceName))voiceName='Coral';renderSound()}});
  $('#pickStyle')?.addEventListener('change',e=>{stopSample();voiceStyle=e.target.value;renderSound()});
  $('#speed').oninput=e=>{speed=Number(e.target.value);$('#rate').textContent=speed.toFixed(2)+'×';$('#watchUI .state').textContent=audioLabel()+' · '+speed.toFixed(2)+'×'};
  $('#speed').onchange=()=>{if(voiceDemo){stopSample();renderSound()}};
  animate();
 }
-function previewVoice(){
- if(voiceDemo){stopSample();renderSound();return}
- voiceDemo=true;renderSound();
- const finish=note=>{if(phase==='sound'&&voiceDemo){stopSample();renderSound(note)}};
+function previewVoice(selfCheck=false){
+ const draw=selfCheck?voiceDiagnostics:renderSound;
+ if(voiceDemo){stopSample();draw();return}
+ voiceDemo=true;draw();
+ const finish=note=>{if(phase===(selfCheck?'voiceCheck':'sound')&&voiceDemo){stopSample();draw(note)}};
  if(!localVoice){voiceTimer=setTimeout(()=>finish(),3100/speed);return}
  const u=new SpeechSynthesisUtterance('嗨，我是 TizzyQ。想听一段来自月亮的消息吗？');
  u.voice=localVoice;u.lang=localVoice.lang;u.rate=speed;u.pitch=audioLabel()==='系统中文'?1:([1.1,1.04,.9,1.18,1.03,.98][styles.indexOf(voiceStyle)]||1);
@@ -1698,14 +2045,15 @@ function workoutAction(key){
 }
 
 function renderHealth(key){
- const picked=metrics.filter((_,i)=>selected.has(i));
+ const picked=healthSelection();
  const brief=picked.map(([title,num,unit])=>title+' '+num+' '+unit).join('，');
  if(key==='health'){
   watch.innerHTML=icon('heart','healthIcon')+'<div class="status-short">今日步数 · 示例</div><b class="healthNum">6,482</b><div class="status-short">在 iPhone 选择指标</div>'+btn('breath','呼吸练习','primary');
-  panel.innerHTML='<div class="between dotNav"><h1>今日健康</h1>'+btn('workouts',icon('fitness')+'运动记录','small-btn')+'</div><p>这是示例数据。点选要使用的指标，确认后再分析或分享。</p><div class="metrics">'+metrics.map(([title,num,unit,i,color],n)=>'<button style="--accent:'+color+'" data-do="metric'+n+'" aria-pressed="'+selected.has(n)+'"><span>'+icon(i)+' '+(n===1?'距离':n===2?'能量':n===4?'心率':title)+'</span><b>'+num+'<small>'+unit+'</small></b></button>').join('')+
+  panel.innerHTML='<div class="between dotNav"><h1>今日健康</h1>'+btn('workouts',icon('fitness')+'运动记录','small-btn')+'</div><p>这是示例数据。点选要使用的指标，确认后再分析或分享。</p>'+healthChecker()+'<div class="metrics">'+metrics.map(([title,num,unit,i,color],n)=>'<button style="--accent:'+color+'" data-do="metric'+n+'" aria-pressed="'+selected.has(n)+'"><span>'+icon(i)+' '+(n===1?'距离':n===2?'能量':n===4?'心率':title)+'</span><b>'+(healthPhase&&selected.has(n)&&!picked.includes(metrics[n])?'—':num+'<small>'+unit+'</small>')+'</b></button>').join('')+
   '<button class="summary" data-do="checkAll">'+(selected.size===metrics.length?'取消全选':'选择全部')+'</button></div>'+
   bar('<button class="btn item primary" data-do="sampleAI" '+(!picked.length?'disabled':'')+'>'+icon('star')+'分析示例</button>','<button class="btn item" data-do="handoff" '+(!picked.length?'disabled':'')+'>'+icon('laptop')+'传给 Mac</button>')+
   (sampleAnswer?'<div class="result" role="status"><b>本地摘要 · 示例</b><p>'+esc(sampleAnswer)+'</p></div>':'');
+  $all('[data-do=hkCheck],[data-do=hkRead]').forEach(b=>b.disabled=!selected.size);
  }else{
   const done=key==='macSample';
   watch.innerHTML=pet(done?'happy':'focus','mood')+'<b class="state">'+(done?'已模拟接收':'摘要预览')+'</b><div class="status-short">选中 '+picked.length+' 项 · 示例</div>'+btn('health','返回健康','primary');
@@ -1715,8 +2063,8 @@ function renderHealth(key){
  }
 }
 function analyzeSample(){
- const chosen=metrics.filter((_,i)=>selected.has(i));
- sampleAnswer='今天已记录'+chosen.map(([title,num,unit])=>title+' '+num+' '+unit).join('、')+'。'+(selected.has(0)&&selected.has(1)?'按这两个数估算，每千步约走 696 米。':'单日数据只能描述当天情况，无法判断长期趋势。');
+ const chosen=healthSelection();
+ sampleAnswer='今天已记录'+chosen.map(([title,num,unit])=>title+' '+num+' '+unit).join('、')+'。'+(chosen.includes(metrics[0])&&chosen.includes(metrics[1])?'按这两个数估算，每千步约走 696 米。':'单日数据只能描述当天情况，无法判断长期趋势。');
  renderHealth(phase);animate()
 }
 
@@ -2229,8 +2577,8 @@ function projectAction(key){
  if(/^pickSnippet[01]$/.test(key)){chosenSnippet=Number(key.slice(-1));show('projects');return true}
  switch(key){
  case 'projects':chosenSnippet=Math.max(0,activeSnippet);show('projects');break;
- case 'useSnippet':activeSnippet=chosenSnippet;appliedExcerpt=passage();show('projects');break;
- case 'clearSnippet':activeSnippet=-1;appliedExcerpt='';show('projects');break;
+ case 'useSnippet':isolateChat();activeSnippet=chosenSnippet;appliedExcerpt=passage();show('projects');break;
+ case 'clearSnippet':isolateChat();activeSnippet=-1;appliedExcerpt='';show('projects');break;
  case 'continueProject':
   if(activeSnippet<0)show('projects');
   else{modeTool='';voiceQuestion=false;input.value=snippets[activeSnippet].query;show('ask');input.focus({preventScroll:true})}break;
@@ -2332,10 +2680,10 @@ function renderLiveState(){
  const state=live.phase;
  const silent=live.muted&&['listening','hearing'].includes(state);
  const frozen=live.paused||silent;
- if(state==='hearing'&&!frozen)live.latestUser=live.line[0];
+ if(state==='hearing'&&!frozen&&myTranscript)live.latestUser=live.line[0];
  const mode=live.paused?'paused':silent?'muted':state;
  const text=live.paused?'轻点继续，接着刚才聊。':silent?'取消静音后，继续模拟对话。':
- state==='speaking'?live.line[1]:state==='hearing'?live.line[0]:
+ state==='speaking'?live.line[1]:state==='hearing'?(myTranscript?live.line[0]:'正在聆听 · 我的字幕已关闭'):
  state==='connecting'?'准备模拟对话…':state==='thinking'?'让我想想…':'轮到你了。';
  const mood=frozen?'idle':state==='speaking'?live.line[2]:state==='hearing'?'wonder':state==='thinking'?'focus':state==='listening'?'nod':'wave';
  const buttons=(kind,label,i,active)=>{
@@ -2354,7 +2702,7 @@ function renderLiveState(){
   if (caption.textContent!==text) { caption.textContent=text;caption.scrollTop=0 }
   container.querySelector('.livePet').dataset.mood=mood;
   const prev=container.querySelector('.lastLine');
-  if(prev)prev.textContent=live.paused?'对话已暂停':silent?'静音期间不模拟输入':state==='speaking'?'我　'+live.line[0]:
+  if(prev)prev.textContent=live.paused?'对话已暂停':silent?'静音期间不模拟输入':!myTranscript?'我的实时字幕已关闭':state==='speaking'?'我　'+live.line[0]:
   state==='thinking'?'我　'+live.line[0]:state==='hearing'&&live.barge?'已停止上一段回复':live.previous?'TizzyQ　'+live.previous:'TizzyQ Dot';
   container.querySelector('.cc').disabled=live.paused||state==='connecting';
   container.querySelector('.soundOrbit').disabled=live.paused||state==='connecting';
@@ -2437,6 +2785,8 @@ function renderHistory(){
  });
  historyBox.scrollTop=historyBox.scrollHeight;
  $('.legend button').hidden=!showLog;
+ $('#macShortcut').innerHTML=icon('laptop')+'连接 Mac';
+ $('#macShortcut').hidden=showLog;
  $('#note').textContent=phase==='failed'?'这是模拟离线，可点「重新连接」恢复。':'预设回复 · '+('上下文 '+messages.filter(m=>m.who==='them').length+' / '+memory+' 轮');
  input.disabled=phase==='wait';
  $('#queryMic').disabled=input.disabled;
@@ -2554,7 +2904,7 @@ if('speechSynthesis' in window&&'SpeechSynthesisUtterance' in window){
 }
 function showStory(key){
  drawDock(key);
- const other=['xemHub','workouts','accountHub','relayHub','codexHub','connectivity','nativeDot','live','projects','images','imgReview','imgWait','imgResult','models','sound','webwaiting','health','handoff','macSample','tools','breath','done','gallery','webinfo'].includes(key);
+ const other=['macLink','voiceCheck','xemHub','workouts','accountHub','relayHub','codexHub','connectivity','nativeDot','live','projects','images','imgReview','imgWait','imgResult','models','sound','webwaiting','health','handoff','macSample','tools','breath','done','gallery','webinfo'].includes(key);
  $('#conversation').hidden=other;panel.hidden=!other;
  phoneStatus();
  if(!other)renderHistory();
@@ -2583,7 +2933,7 @@ function showStory(key){
   watch.innerHTML=pet('sad','small')+'<b class="state">iPhone 离线</b>'+btn('reconnect','重新连接','primary')+btn('start','返回主屏');break;
  case 'tools':
   watch.innerHTML='<div class="toolLaunch"><b class="state">工具</b>'+btn('xemHub','xem API','cloudLink')+'</div>'+row(btn('translate','中英互译'),btn('steps','拆成三步'))+row(btn('connectivity','连接检查'),btn('codexHub','Codex 云端','cloudLink'))+row(btn('webinfo','联网查'),btn('dotTask','原生 Dot'))+row(btn('breath','呼吸练习','primary'),btn('gallery','动作图鉴'));
-  panel.innerHTML='<h1>选个小工具</h1><p>翻译和任务拆解使用预设示例。离线时，也可以和 TizzyQ 一起呼吸，看看她的 20 个动作。</p><div class="tool-actions">'+action('accountHub','cloud','云端与账号','livenow')+action('codexHub','folder','Codex 云端')+action('xemHub','chat','xem API')+action('live','live','实时通话')+action('projects','folder','项目与对话')+action('dotTask','mail','原生 Dot')+action('connectivity','activity','连接检查')+action('translate','translate','中英互译')+action('steps','list','拆成三步')+action('webinfo','globe','联网查')+action('models','model','模型与记忆')+action('sound','sound','声音设置')+action('health','heart','健康摘要')+action('home','mac','Mac 遥控')+action('breath','breath','呼吸练习')+action('gallery','star','动作图鉴')+(localVoice?action('auto','speak','自动朗读 · '+(autoVoice?'开':'关')):'')+'</div>';
+  panel.innerHTML='<h1>选个小工具</h1><p>翻译和任务拆解使用预设示例。离线时，也可以和 TizzyQ 一起呼吸，看看她的 20 个动作。</p><div class="tool-actions">'+action('macLink','laptop','连接 Mac','livenow')+action('accountHub','cloud','云端与账号')+action('webInvite','globe','手机接续 GPT')+action('voiceCheck','mic','语音自检')+action('codexHub','folder','Codex 云端')+action('xemHub','chat','xem API')+action('live','live','实时通话')+action('projects','folder','项目与对话')+action('dotTask','mail','原生 Dot')+action('connectivity','activity','双向连接自检')+action('translate','translate','中英互译')+action('steps','list','拆成三步')+action('webinfo','globe','联网查')+action('models','model','模型与记忆')+action('sound','sound','声音设置')+action('health','heart','健康摘要')+action('home','mac','Mac 遥控')+action('breath','breath','呼吸练习')+action('gallery','star','动作图鉴')+(localVoice?action('auto','speak','自动朗读 · '+(autoVoice?'开':'关')):'')+'</div>';
   break;
  case 'webinfo':case 'webwaiting':renderWeb();break;
  case 'images':case 'imgReview':case 'imgWait':case 'imgResult':renderImages(key);break;
@@ -2594,6 +2944,8 @@ function showStory(key){
  case 'projects':projectPage();break;
  case 'models':renderModels();break;
  case 'sound':renderSound();break;
+ case 'voiceCheck':voiceDiagnostics();break;
+ case 'macLink':renderMacLink();break;
  case 'xemHub':renderXem();break;
  case 'workouts':renderWorkouts();break;
  case 'health':case 'handoff':case 'macSample':renderHealth(key);break;
@@ -2627,6 +2979,7 @@ function clearChat(){
  stopVoice();messages=[];topic='';nameTag='';lastQ='';input.value='';modeTool='';clearTimeout(pending);pending=null;
 }
 function storyAction(key){
+ if(shelfAction(key)||checksAction(key))return true;
  if(phase==='wait'&&key!=='phone'&&key!=='reset'&&key!=='clear'){
   if(messages.at(-1)?.who==='thinking')messages.pop();
   if(messages.at(-1)?.who==='mine')messages.pop();
@@ -2636,13 +2989,13 @@ function storyAction(key){
  if(xemAction(key)||workoutAction(key)||cloudAction(key)||connectionAction(key)||excerptAction(key)||nativeDotAction(key)||callAction(key)||projectAction(key)||imageAction(key))return true;
  if(/^q\d$/.test(key)){sendQuestion(quickMap[Number(key.slice(1))][1]);return true}
  if(/^mood\d+$/.test(key)){moodIndex=Number(key.slice(4));show('gallery');return true}
- if(/^memory(8|16|32)$/.test(key)){const n=Number(key.slice(6));if(memory!==n){clearChat();webHistory=[];webDraft='';memory=n}show('models');return true}
+ if(/^memory(8|16|32)$/.test(key)){const n=Number(key.slice(6));if(memory!==n){isolateChat();webHistory=[];webDraft='';memory=n}show('models');return true}
  if(/^web[0-2]$/.test(key)){webSearch(webExamples[Number(key.slice(3))].q);return true}
  if(/^metric[0-4]$/.test(key)){const i=Number(key.slice(6));if(selected.has(i))selected.delete(i);else selected.add(i);sampleAnswer='';renderHealth('health');return true}
  switch(key){
  case 'checkAll':selected=selected.size===metrics.length?new Set():new Set([0,1,2,3,4]);sampleAnswer='';renderHealth('health');break;
  case 'sampleAI':case 'macSummary':analyzeSample();break;
- case 'handoff':case 'macSample':case 'health':sampleAnswer='';show(key);break;
+ case 'handoff':case 'macSample':case 'health':if(key==='health')healthPhase='';sampleAnswer='';show(key);break;
  case 'webGo':webSearch(webDraft);break;
  case 'webFocus':$('#webInput')?.focus();break;
  case 'source':{const el=$('#webLog details');if(el){el.open=true;el.scrollIntoView({block:'nearest'})}break}
@@ -2656,8 +3009,8 @@ function storyAction(key){
 }
 function extraAction(key){
  switch(key){
- case 'reset':xemDemo=newXemDemo();workouts=freshWorkout();cloudDemo=freshCloudDemo();checkStep=0;delayMs=650;excerptMode=0;excerptTurn=0;appliedExcerpt='';prepareTask('sample',dotSamples[0]);dotDraft='';dotView='guide';dotExample=0;activeSnippet=-1;chosenSnippet=0;resetImages();realtime=false;modelName='gpt-6-luna';memory=16;voiceName='Coral';voiceStyle='温柔';speed=1;webHistory=[];webDraft='';selected=new Set([0,1]);sampleAnswer='';clearChat();phone=true;autoVoice=false;petStep=0;moodIndex=1;show('start');break;
- case 'clear':clearChat();show('start');break;
+ case 'reset':resetShelf();resetDiagnostics();xemDemo=newXemDemo();workouts=freshWorkout();cloudDemo=freshCloudDemo();checkStep=0;delayMs=650;excerptMode=0;excerptTurn=0;appliedExcerpt='';prepareTask('sample',dotSamples[0]);dotDraft='';dotView='guide';dotExample=0;activeSnippet=-1;chosenSnippet=0;resetImages();realtime=false;modelName='gpt-6-luna';memory=16;voiceName='Coral';voiceStyle='温柔';speed=1;webHistory=[];webDraft='';selected=new Set([0,1]);sampleAnswer='';clearChat();phone=true;autoVoice=false;petStep=0;moodIndex=1;show('start');break;
+ case 'clear':isolateChat();show('start');break;
  case 'greet':show('greet');break;
  case 'ask':voiceQuestion=false;show('ask');input.focus({preventScroll:true});if(innerWidth<=730)input.scrollIntoView({block:'nearest'});break;
  case 'translate':case 'steps':voiceQuestion=false;modeTool=key;input.value='';show('ask');break;

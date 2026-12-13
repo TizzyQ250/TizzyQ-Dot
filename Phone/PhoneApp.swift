@@ -71,7 +71,7 @@ struct DotSky: View {
 @MainActor
 private struct PhoneHome: View {
     private enum Panel: String, Identifiable {
-        case settings, watch, health, picture, dictation, live, projects, nativeDot, cloud, xem
+        case settings, watch, health, picture, dictation, live, projects, nativeDot, cloud, xem, mac, chatGPTPage
         var id: String { rawValue }
     }
     @ObservedObject var bridge: PhoneBridge
@@ -80,6 +80,13 @@ private struct PhoneHome: View {
     @State private var chatTurns: [ChatTurn] = []
     @State private var chatProject: String?
     @State private var webTurns: [ChatTurn] = []
+    @State private var library = ConversationHistory()
+    @State private var chatID = UUID()
+    @State private var temporaryChat = false
+    @State private var shelfOpen = false
+    @State private var archiveWarning: String?
+    @AppStorage("dotPhoneHistoryEnabled") private var saveLocally = true
+    @AppStorage("dotPhoneHistoryNotice") private var historyNoticeRead = false
     @State private var web = false
     @State private var draft = ""
     @State private var otherDraft = ""
@@ -100,6 +107,9 @@ private struct PhoneHome: View {
     private var turns: [ChatTurn] {
         if web { return webTurns }
         return chatProject == bridge.projectText ? chatTurns : []
+    }
+    private var canSaveSession: Bool {
+        bridge.projectText.isEmpty && saveLocally && !temporaryChat && (library.item(chatID)?.isStored ?? true)
     }
     private var ready: Bool { bridge.hasKey }
     private var internet: Bool { ready && ModelCatalog.supportsWeb(bridge.model) }
@@ -131,14 +141,21 @@ private struct PhoneHome: View {
                 .background(DotSky())
                 .safeAreaInset(edge: .top, spacing: 0) {
                     if bridge.watchCalling { watchRelay }
+                    else if bridge.webInvitation { webInvitation }
                     else if !bridge.dotDraft.isEmpty { dotTaskNotice }
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) { composer }
-                .navigationTitle("TizzyQ Dot")
+                .navigationTitle(web ? "联网查" : (library.item(chatID)?.title ?? "TizzyQ Dot"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button("清空对话", systemImage: "trash") { clearing = true }.disabled(!canClear)
+                    ToolbarItemGroup(placement: .topBarLeading) {
+                        Button("对话历史", systemImage: "sidebar.left") { showShelf() }
+                            .accessibilityHint("搜索、新建或继续此 iPhone 上的普通对话")
+                            .disabled(pending != nil)
+                        Button("新对话", systemImage: "square.and.pencil") {
+                            selectConversation(nil)
+                        }
+                        .disabled(pending != nil || !bridge.projectText.isEmpty)
                     }
                     ToolbarItemGroup(placement: .topBarTrailing) {
                         Button { present(.nativeDot) } label: {
@@ -149,16 +166,22 @@ private struct PhoneHome: View {
                             .disabled(pending != nil)
                     }
                 }
-                .confirmationDialog("清空手机上的对话、联网记录和草稿？", isPresented: $clearing, titleVisibility: .visible) {
-                    Button("清空手机对话", role: .destructive) { reset() }
+                .confirmationDialog("清空当前对话、联网记录和草稿？", isPresented: $clearing, titleVisibility: .visible) {
+                    Button("清空当前窗口", role: .destructive) { clearCurrentWindow() }
                 } message: {
-                    Text("画图草稿也会清空。「原生 Dot」中暂存的任务、已生成的图片、手表对话和已保存的密钥会保留。")
+                    Text("当前普通对话的本机记录、联网记录和画图草稿也会清空。其他对话、原生 Dot 草稿、已生成的图片、手表记录和密钥会保留。")
                 }
                 .sheet(item: $panel) { item in
                     Group {
                         switch item {
-                        case .settings: PhoneSettings(bridge: bridge) { keepDraft in reset(keepDraft: keepDraft) }
+                        case .settings: PhoneSettings(bridge: bridge) { keepDraft in
+                            if !bridge.hasKey { library.clearTemporary() }
+                            else if !keepDraft { _ = pauseCurrentChat() }
+                            reset(keepDraft: keepDraft)
+                        }
                         case .watch: WatchConnectionPanel(bridge: bridge)
+                        case .mac: PhoneMacPanel()
+                        case .chatGPTPage: ChatGPTWebPanel()
                         case .health: HealthPanel(bridge: bridge)
                         case .live: LiveView(bridge: bridge)
                         case .projects: ProjectPanel(bridge: bridge)
@@ -190,18 +213,44 @@ private struct PhoneHome: View {
                     Button("好", role: .cancel) {}
                 } message: { Text(dotIssue ?? "") }
                 .onChange(of: bridge.projectText) { _, _ in projectChanged() }
+                .onAppear { readHistory() }
                 .onChange(of: bridge.watchCalling) { _, relaying in
                     if relaying {
                         autoRead = false
                         speaker.stop()
-                        if panel == .live || panel == .dictation { panel = nil }
+                        if panel == .live || panel == .dictation || panel == .mac { panel = nil }
                     }
                 }
                 .onChange(of: phase) { _, next in
                     if next == .background { speaker.stop(); autoRead = false }
-                    if next == .active { bridge.start() }
+                    if next == .active { bridge.start(); readHistory() }
                 }
         }
+        .accessibilityHidden(shelfOpen)
+        .allowsHitTesting(!shelfOpen)
+        .overlay(alignment: .leading) {
+            if shelfOpen { historyOverlay }
+        }
+        .privacySensitive()
+        .opacity(phase == .active ? 1 : 0)
+    }
+
+    private var historyOverlay: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Color.black.opacity(0.28).ignoresSafeArea()
+                    .onTapGesture { closeShelf() }.accessibilityHidden(true)
+                ConversationShelf(history: $library, saving: $saveLocally, activeID: chatID,
+                                  model: bridge.model, projectActive: !bridge.projectText.isEmpty,
+                                  canClear: canClear, open: selectConversation, deletedCurrent: forgetCurrentChat,
+                                  clearWindow: { closeShelf(); clearing = true }, close: closeShelf)
+                    .frame(width: min(382, proxy.size.width * 0.92))
+                    .frame(maxHeight: .infinity)
+                    .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
+                    .shadow(color: .black.opacity(0.12), radius: 16, x: 7)
+            }
+        }
+        .transition(reduceMotion ? .opacity : .move(edge: .leading))
     }
 
     private var dotTaskNotice: some View {
@@ -219,6 +268,24 @@ private struct PhoneHome: View {
             .multilineTextAlignment(.leading)
             .padding(12).modifier(DotGlass(radius: 20))
         }
+        .padding(.horizontal, 12)
+    }
+
+    private var webInvitation: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "applewatch")
+            Text("从手表接续").font(.subheadline)
+            Spacer(minLength: 0)
+            Button("ChatGPT 网页") {
+                bridge.dismissWebInvitation()
+                present(.chatGPTPage)
+            }
+            .buttonStyle(.borderedProminent)
+            Button { bridge.dismissWebInvitation() } label: { Image(systemName: "xmark.circle") }
+                .accessibilityLabel("忽略手表请求")
+        }
+        .padding(12)
+        .modifier(DotGlass(radius: 20))
         .padding(.horizontal, 12)
     }
 
@@ -243,7 +310,14 @@ private struct PhoneHome: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 18) {
-                    welcome.id("top")
+                    VStack(alignment: .leading, spacing: 14) {
+                        if !historyNoticeRead { historyNotice }
+                        if let archiveWarning {
+                            Label(archiveWarning, systemImage: "exclamationmark.triangle")
+                                .font(.footnote).foregroundStyle(.orange)
+                        }
+                        welcome
+                    }.id("top")
                     if !ready || (web && !internet) {
                         setup
                     } else if turns.isEmpty && pending == nil {
@@ -275,7 +349,21 @@ private struct PhoneHome: View {
                 }
             }
             .onChange(of: web) { _, _ in proxy.scrollTo("top", anchor: .top) }
+            .onChange(of: chatID) { _, _ in
+                if let last = turns.last { proxy.scrollTo(last.id, anchor: .top) }
+                else { proxy.scrollTo("top", anchor: .top) }
+            }
         }
+    }
+
+    private var historyNotice: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Toggle("在此 iPhone 保存", isOn: $saveLocally).font(.headline).tint(.indigo)
+            Text("普通对话保存在本机，左上角可查看和删除。联网查、项目、通话、健康、xem API 与未发送的草稿不加入历史。")
+                .font(.footnote).foregroundStyle(.secondary)
+            Button("知道了") { historyNoticeRead = true }
+                .font(.subheadline.bold()).frame(minHeight: 40)
+        }.padding(14).modifier(DotGlass(radius: 20))
     }
 
     private var welcome: some View {
@@ -319,6 +407,22 @@ private struct PhoneHome: View {
                 }
                 Spacer(minLength: 0)
             }
+            HStack {
+                Button { present(.mac) } label: {
+                    Label("连接 Mac", systemImage: "laptopcomputer")
+                        .font(.subheadline.weight(.medium)).frame(minHeight: 34)
+                }
+                .buttonStyle(.bordered).disabled(bridge.watchCalling || pending != nil)
+                Spacer()
+                if !web {
+                    Button { showShelf() } label: {
+                        Label(canSaveSession ? "本机历史" : "临时对话",
+                              systemImage: canSaveSession ? "clock.arrow.circlepath" : "eye.slash")
+                            .font(.footnote.weight(.medium)).frame(minHeight: 44)
+                    }
+                    .disabled(pending != nil)
+                }
+            }
             CloudEntry(relay: bridge.codex) { present(.cloud) }
             Button { present(.xem) } label: {
                 HStack(spacing: 10) {
@@ -346,7 +450,7 @@ private struct PhoneHome: View {
                         .frame(maxWidth: .infinity, minHeight: 36)
                 }
                 .tint(.indigo)
-                Button { present(.projects) } label: {
+                Button { if pauseCurrentChat() { present(.projects) } } label: {
                     Label("项目", systemImage: bridge.projectText.isEmpty ? "folder.fill" : "folder.badge.checkmark")
                         .frame(maxWidth: .infinity, minHeight: 36)
                 }
@@ -514,7 +618,7 @@ private struct PhoneHome: View {
             .lineLimit(1)
             .minimumScaleFactor(0.78)
             .padding(.top, 8)
-            Text("\(RealtimeVoice.model) 按 API 用量计费。原生语音请用 ChatGPT。")
+            Text("\(bridge.liveModel) 按 API 用量计费。原生语音请用 ChatGPT。")
                 .font(.caption).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .accessibilityHint("如要听原生 Dot 的声音，请在 ChatGPT 官方 App 中通话。")
@@ -553,11 +657,13 @@ private struct PhoneHome: View {
                 }
             } else {
                 HStack(spacing: 8) {
-                    Text("\(turns.count)/\(bridge.memory) 轮")
+                    Text("\(min(turns.count, bridge.memory))/\(bridge.memory) 轮")
                         .monospacedDigit()
-                        .accessibilityLabel("临时记录 \(turns.count) 轮，最多 \(bridge.memory) 轮")
+                        .accessibilityLabel("本次上下文 \(min(turns.count, bridge.memory)) 轮，最多 \(bridge.memory) 轮")
                     if !needsSearch && !bridge.projectText.isEmpty {
                         Label("项目已开", systemImage: "folder.fill").foregroundStyle(.teal)
+                    } else if !needsSearch && !canSaveSession {
+                        Label("临时", systemImage: "lock").foregroundStyle(.indigo)
                     }
                     usageNote.multilineTextAlignment(.center)
                 }
@@ -598,6 +704,100 @@ private struct PhoneHome: View {
         }
     }
 
+    private func readHistory() {
+        guard phase == .active, !library.loaded else { return }
+        do { try library.load(); archiveWarning = nil }
+        catch { archiveWarning = error.localizedDescription }
+    }
+
+    /// Preserve each ordinary draft in memory. Never collect an active project,
+    /// a search draft, a live transcript or any data from the other sheets.
+    @discardableResult
+    private func pauseCurrentChat() -> Bool {
+        guard pending == nil else { return false }
+        guard bridge.projectText.isEmpty else { return true }
+        readHistory()
+        let text = web ? otherDraft : draft
+        library.draft(text, id: chatID, model: bridge.model, save: canSaveSession)
+        if !text.isEmpty && library.item(chatID)?.draft != text {
+            archiveWarning = "暂时无法保留草稿，先复制文字或清理历史后再试。"
+            return false
+        }
+        return true
+    }
+
+    private func showShelf() {
+        guard pending == nil, panel == nil else { return }
+        speaker.stop()
+        editing = false
+        autoRead = false
+        _ = pauseCurrentChat()
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { shelfOpen = true }
+    }
+
+    private func closeShelf() {
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { shelfOpen = false }
+    }
+
+    private func selectConversation(_ item: ConversationRecord?) {
+        guard pending == nil, bridge.projectText.isEmpty else { return }
+        if item?.id != chatID, !pauseCurrentChat() { closeShelf(); return }
+        speaker.stop()
+        editing = false
+        autoRead = false
+        pose = -1
+        error = nil
+        if web { otherDraft = draft }
+        web = false
+        chatID = item?.id ?? UUID()
+        temporaryChat = item?.isStored == false
+        chatProject = ""
+        chatTurns = item?.turns ?? []
+        draft = item?.draft ?? ""
+        closeShelf()
+    }
+
+    private func forgetCurrentChat() {
+        guard bridge.projectText.isEmpty else { return }
+        speaker.stop()
+        autoRead = false
+        if web { otherDraft = "" }
+        else { draft = ""; error = nil; pose = -1 }
+        chatID = UUID()
+        temporaryChat = false
+        chatProject = nil
+        chatTurns = []
+        archiveWarning = nil
+    }
+
+    private func clearCurrentWindow() {
+        do {
+            if library.item(chatID) != nil { try library.delete(chatID) }
+            reset()
+            archiveWarning = nil
+        } catch { archiveWarning = error.localizedDescription }
+    }
+
+    private func remember(_ recent: [ChatTurn]) {
+        let save = canSaveSession
+        if !save { temporaryChat = true }
+        do {
+            let combined = recent.map { $0.question + "\n" + $0.answer }.joined(separator: "\n")
+            guard try !PhoneBridge.containsOpenAIKey(combined), try !XEMService.containsKey(combined)
+            else { throw ConversationHistory.Problem.restricted }
+            // After opt-out, an explicit continuation forks to memory. The
+            // existing file remains unchanged until the user deletes it.
+            if !save, let old = library.item(chatID), old.isStored, !old.turns.isEmpty {
+                library.draft("", id: chatID, model: bridge.model, save: false)
+                chatID = UUID()
+            }
+            try library.record(id: chatID, model: bridge.model, turns: recent, save: save)
+            archiveWarning = nil
+        } catch {
+            archiveWarning = (error as? ConversationHistory.Problem)?.errorDescription ?? "本轮未存入历史，请先检查手机解锁状态。"
+        }
+    }
+
     private func switchWindow(_ next: Bool) {
         guard next != web, pending == nil else { return }
         speaker.stop()
@@ -611,7 +811,7 @@ private struct PhoneHome: View {
     }
 
     private func present(_ next: Panel) {
-        guard !bridge.watchCalling || (next != .live && next != .dictation) else { return }
+        guard !bridge.watchCalling || (next != .live && next != .dictation && next != .mac) else { return }
         speaker.stop()
         if next != .dictation { autoRead = false }
         editing = false
@@ -659,6 +859,7 @@ private struct PhoneHome: View {
         let search = web
         let project = bridge.projectText
         let history = turns
+        let originatingID = chatID
         request = Task { @MainActor in
             do {
                 guard !Task.isCancelled else { return }
@@ -666,9 +867,14 @@ private struct PhoneHome: View {
                 let turn = try await bridge.askTurn(text, history: history)
                 guard !Task.isCancelled else { return }
                 guard search || bridge.projectText == project else { projectChanged(); return }
-                let recent = Array((history + [turn]).suffix(bridge.memory))
-                if search { webTurns = recent }
-                else { chatProject = project; chatTurns = recent }
+                guard search || originatingID == chatID else { return }
+                if search { webTurns = Array((history + [turn]).suffix(bridge.memory)) }
+                else {
+                    let recent = Array((history + [turn]).suffix(project.isEmpty ? 32 : bridge.memory))
+                    chatProject = project
+                    chatTurns = recent
+                    if project.isEmpty { remember(recent) }
+                }
                 if (autoRead || readOnce) && !bridge.watchCalling && panel != .nativeDot &&
                     phase == .active && !turn.spokenAnswer.isEmpty {
                     speaker.play(id: turn.id, text: turn.spokenAnswer, bridge: bridge)
@@ -694,6 +900,8 @@ private struct PhoneHome: View {
     private func projectChanged() {
         // Web search is isolated from projects. Cancel an ordinary pending
         // request and discard the prior ordinary transcript and draft.
+        chatID = UUID()
+        temporaryChat = false
         chatProject = nil
         chatTurns = []
         if web {
@@ -709,6 +917,8 @@ private struct PhoneHome: View {
     }
 
     private func reset(keepDraft: Bool = false) {
+        chatID = UUID()
+        temporaryChat = false
         cancel()
         speaker.stop()
         autoRead = false
@@ -738,7 +948,7 @@ private struct WatchConnectionPanel: View {
         case .unpaired: return "先在 iPhone 的 Watch App 里配对手表。"
         case .missing: return "如果刚安装，请稍等片刻。仍未检测到时，按下方步骤在 Watch App 里安装。"
         case .installed: return "已检测到 App。请在当前手表上打开 TizzyQ Dot，再检查连接。"
-        case .online: return "当前手表可以联系这台 iPhone。此检查不调用 OpenAI，也不验证 API 密钥。"
+        case .online: return "轻点下方自检，等待手表回执。不会录音、读取健康数据或调用模型。"
         }
     }
 
@@ -750,6 +960,16 @@ private struct WatchConnectionPanel: View {
                         .font(.headline)
                         .foregroundStyle(bridge.watchReady ? Color.teal : Color.primary)
                     Text(hint).font(.subheadline)
+                    Button { bridge.testWatch() } label: {
+                        HStack {
+                            Label("双向连接自检", systemImage: "arrow.left.arrow.right")
+                            if bridge.linkTesting { Spacer(); ProgressView() }
+                        }
+                    }
+                    .disabled(bridge.linkTesting)
+                    if !bridge.linkReport.isEmpty {
+                        Text(bridge.linkReport).font(.subheadline)
+                    }
                     Button { bridge.start() } label: {
                         HStack {
                             Label("重新检查", systemImage: "arrow.clockwise")
@@ -774,7 +994,7 @@ private struct WatchConnectionPanel: View {
                 .font(.subheadline)
                 Section("找不到 App 或一直在安装") {
                     Text("请检查蓝牙、Wi-Fi 和手表剩余空间。开发版还需要有效签名。请在 Mac 上运行安装助手，检查目标手表的开发者模式和签名。")
-                    Text("iPhone 端只能检查系统报告的状态。安装由 Watch App 或 Xcode 完成。切表会结束原手表的通话和等待中的请求，已提交的请求仍可能计费。")
+                    Text("双向自检需要两端都更新到 3.5 或更新版本。安装由 Watch App 或 Xcode 完成。切表会结束原手表的通话和等待中的请求，已提交的请求仍可能计费。")
                 }
                 .font(.footnote).foregroundStyle(.secondary)
             }
@@ -803,6 +1023,11 @@ private struct PhoneSettings: View {
     @State private var speed: Double
     @State private var memory: Int
     @State private var realtime: Bool
+    @State private var speechModels: VoiceModels
+    @State private var voiceAccount: Set<String>?
+    @State private var voiceLookup: Task<Void, Never>?
+    @State private var probe: VoiceProbe?
+    @State private var probeResult: String?
     @State private var customID: String
     @State private var newKey = ""
     @State private var checkWatch = false
@@ -823,6 +1048,7 @@ private struct PhoneSettings: View {
         _speed = State(initialValue: bridge.speed)
         _memory = State(initialValue: bridge.memory)
         _realtime = State(initialValue: bridge.realtime)
+        _speechModels = State(initialValue: bridge.speechModels)
         let personal = PromptRules.isCustomVoice(bridge.voice)
         _voice = State(initialValue: personal ? "custom" : bridge.voice)
         _customID = State(initialValue: personal ? bridge.voice : "")
@@ -843,13 +1069,14 @@ private struct PhoneSettings: View {
         memory != bridge.memory || modelID != bridge.model || !key.isEmpty
     }
     private var changed: Bool {
-        invalidate || selectedVoice != bridge.voice || speed != bridge.speed ||
+        invalidate || speechModels != bridge.speechModels || selectedVoice != bridge.voice || speed != bridge.speed ||
             style != bridge.style || wantsRealtime != bridge.realtime
     }
     private var canSave: Bool {
         return ModelCatalog.isChatModel(modelID) &&
             (savedKey || !key.isEmpty) && !wrongKey && PromptRules.acceptsVoice(selectedVoice) &&
-            (!wantsRealtime || realtimeCompatible)
+            speechModels.valid && (voice == "system" ||
+                (wantsRealtime ? realtimeCompatible : speechModels.permitsTTS(selectedVoice)))
     }
     private var sample: String {
         switch style {
@@ -867,6 +1094,7 @@ private struct PhoneSettings: View {
             Form {
                 modelSection
                 memorySection
+                voiceCheck
                 callSettings
                 voiceSection
                 connectionSection
@@ -890,17 +1118,21 @@ private struct PhoneSettings: View {
                 WatchConnectionPanel(bridge: bridge)
             }
             .onChange(of: newKey) { _, _ in cancelLookup() }
-            .onChange(of: changed) { _, _ in speaker.stop() }
+            .onChange(of: changed) { _, _ in speaker.stop(); stopProbe() }
+            .onChange(of: silenceMS) { _, _ in stopProbe() }
+            .onChange(of: bridge.watchCalling) { _, active in if active { stopProbe() } }
             .onChange(of: phase) { _, next in
-                if next == .background { speaker.stop() }
+                if next != .active { stopProbe() }
+                if next == .background { speaker.stop(); cancelLookup() }
             }
             .onDisappear {
                 speaker.stop()
-                if !catalogue { cancelLookup(); newKey = "" }
+                stopProbe()
+                if !catalogue { cancelLookup() }
             }
-            .confirmationDialog("删除本机的 OpenAI 密钥并清空对话？", isPresented: $deleting, titleVisibility: .visible) {
+            .confirmationDialog("删除本机的 OpenAI 密钥？", isPresented: $deleting, titleVisibility: .visible) {
                 Button("删除密钥", role: .destructive) { forget() }
-            } message: { Text("手表也将无法使用这枚密钥。手机上的草稿和临时图片会清空，OpenAI 账户中的密钥仍然有效。") }
+            } message: { Text("手机和手表将停用这枚密钥。草稿和临时图片会清空，已保存的本地对话仍保留，可在「对话历史」删除。OpenAI 账户中的密钥仍然有效。") }
             .alert("设置未完成", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("好", role: .cancel) {}
             } message: { Text(error ?? "") }
@@ -917,7 +1149,7 @@ private struct PhoneSettings: View {
         } header: {
             Text("OpenAI · GPT")
         } footer: {
-            if invalidate && savedKey { Text("更改模型、密钥或记忆长度后，手机对话、联网记录和草稿会清空。换密钥还会清除临时图片。") }
+            if invalidate && savedKey { Text("更改对话模型、密钥或记忆长度会重置当前上下文和草稿。更换密钥还会清除临时图片。已保存的本地对话仍保留，可在「对话历史」删除。") }
         }
     }
 
@@ -930,7 +1162,7 @@ private struct PhoneSettings: View {
         } header: {
             Text("临时记忆上限")
         } footer: {
-            Text("一问一答为一轮。手机对话、联网查和手表分别保留最近记录，退出进程后清空。实际传给模型的历史还受字数和设备限制。云端上下文越长，费用可能越高。")
+            Text("一问一答为一轮。此设置限制每次发给模型的最近对话轮数，不会删除已保存的本地对话。实际轮数还受字数和设备限制。上下文越长，费用可能越高。")
         }
     }
 
@@ -994,14 +1226,62 @@ private struct PhoneSettings: View {
     }
 
     private var liveVoice: String {
-        if PromptRules.isCustomVoice(bridge.voice) { return "已授权的自定义声音" }
-        return RealtimeVoice.voices.contains(bridge.voice) ? bridge.voice.capitalized : "Marin"
+        if PromptRules.isCustomVoice(selectedVoice) { return "已授权的自定义声音" }
+        return RealtimeVoice.voices.contains(selectedVoice) ? selectedVoice.capitalized : "Marin"
+    }
+
+    private var selectedAudioModels: [String] {
+        var ids = [speechModels.live]
+        if speechModels.captions { ids.append(VoiceModels.transcriber) }
+        if voice != "system" && !wantsRealtime { ids.append(speechModels.tts) }
+        return ids
+    }
+
+    private var voiceCheck: some View {
+        Section {
+            NavigationLink(destination: VoiceCheck(bridge: bridge)) {
+                Label("语音自检", systemImage: "stethoscope")
+            }
+            Button(action: verifyModels) {
+                HStack {
+                    Label("核对语音模型", systemImage: "checklist")
+                    if voiceLookup != nil { Spacer(); ProgressView() }
+                }
+            }
+            .disabled(voiceLookup != nil || wrongKey || (!savedKey && key.isEmpty))
+            if let voiceAccount {
+                ForEach(selectedAudioModels, id: \.self) { id in
+                    LabeledContent(id, value: voiceAccount.contains(id) ? "项目可见" : "未列出")
+                        .font(.footnote)
+                }
+            }
+            Button(action: toggleProbe) {
+                HStack {
+                    Label(probe == nil ? "测试通话连接" : "停止连接测试", systemImage: "network")
+                    if probe != nil { Spacer(); ProgressView() }
+                }
+            }
+            .disabled(!savedKey || changed || bridge.watchCalling)
+            if let probeResult {
+                Text(probeResult).font(.footnote)
+            }
+        } header: {
+            Text("语音与连接")
+        } footer: {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("「核对语音模型」用当前密钥查询 OpenAI 模型目录。列出模型不能保证有调用权限或余额。")
+                Text("保存后可测试通话连接。测试用已保存的密钥和声音设置连接 OpenAI，最长 20 秒。不打开麦克风，不发对话或项目摘录，不请求生成语音。")
+            }
+        }
     }
 
     private var callSettings: some View {
         Section {
-            LabeledContent("通话模型", value: RealtimeVoice.model)
-            LabeledContent("当前通话音色", value: liveVoice)
+            Picker("通话模型", selection: $speechModels.live) {
+                ForEach(VoiceModels.liveOptions, id: \.self) { id in Text(id).tag(id) }
+            }
+            LabeledContent("通话音色", value: liveVoice)
+            Toggle("我的实时字幕", isOn: $speechModels.captions)
             Picker("停顿多久开始回应", selection: $silenceMS) {
                 Text("快速").tag(420)
                 Text("自然").tag(650)
@@ -1012,6 +1292,7 @@ private struct PhoneSettings: View {
             Text("实时通话 · 回应节奏")
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
+                Text("保存后，手机和手表下次通话使用此模型。我的字幕用 gpt-transcribe 转写，可能单独计费。关闭后仍会发送通话音频，保留对方字幕。")
                 Text("停顿约 \(silenceMS) 毫秒后，系统判断这句话已说完。此项点选即保存，下次在 iPhone 或 Apple Watch 通话时生效。")
                 Text("通话使用 OpenAI API，按用量单独计费。系统音色或不支持实时语音的音色会改用 Marin。若想听原生 Dot 的声音，请在 ChatGPT 官方 App 中通话。")
             }
@@ -1060,10 +1341,20 @@ private struct PhoneSettings: View {
                 Text("请改选 Marin、Cedar 等支持 Realtime 的音色，填写有效的授权音色 ID，或关闭 Realtime。")
                     .font(.footnote).foregroundStyle(.red)
             }
-            Text("Realtime 会根据文字生成语音，可能改变措辞，请以屏幕原文为准。手机最多读前 110 字。语音生成中断也可能计费。")
+            Text("使用通话模型 \(speechModels.live)，手机最多读前 110 字。Realtime 可能改变措辞，请以原文为准。中断也可能计费。")
                 .font(.footnote).foregroundStyle(.secondary)
         } else {
-            Text("标准语音使用 OpenAI TTS，手机最多读前 260 字。")
+            Picker("朗读模型", selection: $speechModels.tts) {
+                ForEach(VoiceModels.ttsOptions, id: \.self) { id in Text(id).tag(id) }
+            }
+            if !speechModels.permitsTTS(selectedVoice) {
+                Text("所选朗读模型不支持此声音。请改用 Coral 等兼容音色，或更换朗读模型。")
+                    .font(.footnote).foregroundStyle(.red)
+            }
+            if !speechModels.supportsInstructions {
+                Text("此模型使用固定语气，下方风格只影响实时通话。").font(.footnote).foregroundStyle(.secondary)
+            }
+            Text("标准朗读最多 260 字。OpenAI 计划于 2027 年 1 月 6 日停用这些 TTS 模型，可改用 Realtime 或系统中文。")
                 .font(.footnote).foregroundStyle(.secondary)
         }
         Picker("表达风格", selection: $style) {
@@ -1107,7 +1398,53 @@ private struct PhoneSettings: View {
         .font(.footnote)
     }
 
+    // Exercise the same session.created / session.updated handshake as a call, without
+    // creating a LiveRelay, microphone capture, project seed or response request.
+    private func toggleProbe() {
+        guard probe == nil else { stopProbe(); return }
+        guard savedKey, !changed, !bridge.watchCalling, phase == .active else { return }
+        let test = VoiceProbe(LiveSocket())
+        probe = test
+        probeResult = nil
+        do {
+            try test.run(key: bridge.liveKey(), voice: bridge.voice, style: bridge.style,
+                         speed: bridge.speed, silenceMS: bridge.silenceMS, options: bridge.speechModels) { [weak test] note in
+                guard let test, probe === test else { return }
+                stopProbe(note)
+            }
+        } catch {
+            stopProbe(friendlyError(error, fallback: "无法打开实时连接，请检查 OpenAI 密钥和网络。"))
+        }
+    }
+
+    private func stopProbe(_ result: String? = nil) {
+        probe?.stop()
+        probe = nil
+        probeResult = result
+    }
+
+    private func verifyModels() {
+        guard !wrongKey, voiceLookup == nil, savedKey || !key.isEmpty else { return }
+        let candidate = key
+        voiceAccount = nil
+        voiceLookup = Task { @MainActor in
+            do {
+                let available = try await bridge.checkVoiceModels(newKey: candidate)
+                guard !Task.isCancelled, key == candidate else { return }
+                voiceAccount = available
+            } catch {
+                guard !Task.isCancelled else { return }
+                self.error = friendlyError(error, fallback: "无法查询模型目录，请检查网络和密钥的模型读取权限。")
+            }
+            voiceLookup = nil
+        }
+    }
+
     private func cancelLookup() {
+        stopProbe()
+        voiceLookup?.cancel()
+        voiceLookup = nil
+        voiceAccount = nil
         lookup?.cancel()
         lookup = nil
         account = nil
@@ -1137,7 +1474,8 @@ private struct PhoneSettings: View {
         cancelLookup()
         do {
             try bridge.save(model: modelID, voice: selectedVoice, newKey: key,
-                            style: style, speed: speed, memory: memory, realtime: wantsRealtime)
+                            style: style, speed: speed, memory: memory, realtime: wantsRealtime,
+                            speechModels: speechModels)
             if !key.isEmpty { liveConsent = false }
             newKey = ""
             if clearAfterSave { clear(firstSetup) }
@@ -1249,7 +1587,9 @@ private struct SpeakerButton: View {
 
 // Paid audio requires a tap or an explicit opt-in for this foreground session.
 @MainActor
-private final class PhoneSpeaker: NSObject, ObservableObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
+final class PhoneSpeaker: NSObject, ObservableObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
+    private static weak var source: PhoneSpeaker?
+    static var hasActiveOutput: Bool { source?.current != nil }
     @Published private(set) var current: UUID?
     @Published private(set) var loading = false
     @Published var showError = false
@@ -1265,24 +1605,30 @@ private final class PhoneSpeaker: NSObject, ObservableObject, AVAudioPlayerDeleg
         speech.delegate = self
     }
 
-    func play(id: UUID, text: String, bridge: PhoneBridge) {
+    func play(id: UUID, text: String, bridge: PhoneBridge, localTest: Bool = false) {
+        guard !LiveAudio.occupied, !bridge.watchCalling, Self.source == nil || Self.source === self else { return }
         stop()
+        Self.source = self
         current = id
         loading = true
         request = Task { @MainActor in
             do {
-                let data = try await bridge.audio(for: String(text.prefix(bridge.realtime ? RealtimeVoice.limit : 260)))
+                let data: Data?
+                if localTest { data = nil }
+                else { data = try await bridge.audio(for: String(text.prefix(bridge.realtime ? RealtimeVoice.limit : 260))) }
                 guard !Task.isCancelled else { return }
+                guard !bridge.watchCalling, !LiveAudio.occupied else { stop(); return }
                 let session = AVAudioSession.sharedInstance()
                 try session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
                 try session.setActive(true)
                 active = true
+                guard session.outputVolume > 0 else { fail("当前音量为零。请调高媒体音量后再试。"); return }
                 loading = false
                 if let data {
                     let audio = try AVAudioPlayer(data: data)
                     audio.delegate = self
                     player = audio
-                    if !audio.play() { fail("音频无法播放，请检查输出设备。") }
+                    if !audio.prepareToPlay() || !audio.play() { fail("音频无法播放，请检查输出设备。") }
                 } else {
                     let line = AVSpeechUtterance(string: text)
                     line.voice = AVSpeechSynthesisVoice(language: "zh-CN")
@@ -1298,6 +1644,7 @@ private final class PhoneSpeaker: NSObject, ObservableObject, AVAudioPlayerDeleg
     }
 
     func stop() {
+        if Self.source === self { Self.source = nil }
         request?.cancel()
         request = nil
         current = nil
@@ -1354,14 +1701,27 @@ struct DotDictation: View {
     @StateObject private var input = VoiceInput()
     @State private var review = ""
     @State private var tried = false
+    @State private var allowNetwork = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @FocusState private var editing: Bool
 
     private var words: String { review.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var title: String {
-        if input.recording { return "停止听写" }
-        return words.isEmpty ? "开始说话" : "再说一段"
+        switch input.stage {
+        case .preparing: return "取消准备"
+        case .capturing: return "停止听写"
+        case .finishing: return "正在整理"
+        case .idle: return words.isEmpty ? "开始说话" : "再说一段"
+        }
+    }
+    private var status: String {
+        switch input.stage {
+        case .preparing: return "正在准备听写…"
+        case .capturing: return "我在听…"
+        case .finishing: return "整理最后一句…"
+        case .idle: return "说完后，先检查文字"
+        }
     }
 
     var body: some View {
@@ -1369,14 +1729,19 @@ struct DotDictation: View {
             ScrollView {
                 VStack(spacing: 20) {
                     Companion(mood: input.recording ? .listening : (words.isEmpty ? .wave : .agree), size: 104)
-                    Text(input.recording ? "我在听…" : "说完后，先检查文字")
+                    Text(status)
                         .font(.system(.title2, design: .rounded, weight: .bold))
-                    Text("每段最多 50 秒，使用普通话识别。优先在本机处理，必要时会将语音发送给 Apple 识别。")
-                        .font(.callout).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Toggle("允许联网识别", isOn: $allowNetwork).disabled(input.recording)
+                        Text(allowNetwork ? "每段最多 50 秒。系统可将语音发送给 Apple 识别普通话。"
+                             : "每段最多 50 秒。仅在本机识别普通话。若缺少离线资源，可开启联网识别再说一次。")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                     Button(action: toggle) {
                         Label(title, systemImage: input.recording ? "stop.circle.fill" : "mic.fill")
                             .font(.headline).frame(maxWidth: .infinity, minHeight: 34)
                     }
+                    .disabled(input.stage == .finishing)
                     .tint(input.recording ? Color.red : Color.indigo)
                     .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
                     if input.recording {
@@ -1386,6 +1751,12 @@ struct DotDictation: View {
                     } else if tried {
                         if let issue = input.issue {
                             Text(issue).font(.footnote).foregroundStyle(.red)
+                            if input.needsSettings {
+                                Button("打开系统设置") {
+                                    guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+                                    UIApplication.shared.open(url)
+                                }
+                            }
                         }
                         TextField("可以在这里修改或直接打字", text: $review, axis: .vertical)
                             .lineLimit(3...9).focused($editing)
@@ -1449,7 +1820,7 @@ struct DotDictation: View {
         if input.recording { input.finish() }
         else {
             tried = true
-            input.start()
+            input.start(allowNetwork: allowNetwork)
         }
     }
 }

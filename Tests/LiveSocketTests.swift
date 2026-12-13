@@ -38,6 +38,38 @@ import Foundation
         params["content_index"] = 0
         return frame("response." + name, params)
     }
+    static func optionalCaptions() throws {
+        var wire = try LiveWire(voice: "marin", style: "温柔", speed: 1, captions: false)
+        let session = try sent(wire.accept(frame("session.created")))["session"] as! Object
+        let audio = session["audio"] as! Object
+        let mic = audio["input"] as! Object
+        precondition(mic["transcription"] is NSNull)
+        func ack(_ model: String) -> Data {
+            var changed = session, speakers = audio, input = mic
+            input["transcription"] = ["model": model]
+            speakers["input"] = input
+            changed["audio"] = speakers
+            return frame("session.updated", ["session": changed])
+        }
+        var wrong = wire
+        precondition((try? wrong.accept(ack("gpt-transcribe"))) == nil && !wrong.ready)
+        try expect(&wire, frame("session.updated", ["session": session]), .emit(.ready))
+        try start(&wire, "a")
+        try stop(&wire, "a")
+        let caption: Object = ["item_id": "a", "transcript": "ignored"]
+        try expect(&wire, frame("conversation.item.input_audio_transcription.completed", caption), nil)
+        try expect(&wire, create("reply"), .emit(.replyStarted))
+        try expect(&wire, self.audio("reply"), .emit(.audio(pcm)))
+
+        var withText = try LiveWire(voice: "marin", style: "温柔", speed: 1)
+        _ = try withText.accept(frame("session.created"))
+        for id in ["other", "gpt-transcribe-1234", "gpt-transcribe-0000-00-00-injection"] {
+            var invalid = withText
+            precondition((try? invalid.accept(ack(id))) == nil && !invalid.ready)
+        }
+        try expect(&withText, ack("gpt-transcribe-2000-01-01"), .emit(.ready))
+    }
+
     static func setup(_ project: String = "") throws -> LiveWire {
         var wire = try LiveWire(voice: "system", style: "温柔", speed: 3, project: project)
         let send = try sent(wire.accept(frame("session.created")))
@@ -233,7 +265,9 @@ import Foundation
             let response: Object = ["id":"a","status":"failed","status_details":["error":detail]]
             try check(w, frame("response.done", ["response":response]),hint)
         }
-        for (status, hint) in [(401,"密钥"),(403,"权限"),(429,"限额"),(503,"繁忙"),(101,"网络")] {
+        let subtitle = ["param": "session.audio.input.transcription.model", "code": "model_not_found", "message": secret]
+        try check(w, frame("error", ["error": subtitle]), "我的实时字幕")
+        for (status, hint) in [(400,"通话模型"),(401,"密钥"),(403,"权限"),(429,"限额"),(503,"繁忙"),(101,"网络")] {
             let error = URLError(.notConnectedToInternet, userInfo: [NSLocalizedDescriptionKey:secret])
             let note = LiveFailure.transport(error,status:status)
             precondition(note.contains(hint) && !note.contains(secret))
@@ -255,7 +289,57 @@ import Foundation
         try expect(&w,create("continued"),.emit(.replyStarted))
     }
 
+    @MainActor private final class ProbeFixture: ProbeSocket {
+        var onEvent: ((LiveEvent) -> Void)?
+        var opens = 0
+        var closes = 0
+        var reject = false
+        func connect(key: String, voice: String, style: String, speed: Double, project: String,
+                     silenceMS: Int, options: VoiceModels) throws {
+            opens += 1
+            precondition(key == "offline-fixture" && project.isEmpty && voice == "sage")
+            precondition(style == "沉静" && speed == 1.25 && silenceMS == 1000)
+            precondition(options.live == "gpt-realtime-1.5" && !options.captions)
+            if reject { throw AssistantIssue("权限不足") }
+        }
+        func stop() { closes += 1 }
+    }
+
+    @MainActor static func probe() throws {
+        for event: LiveEvent? in [.ready, .failed("权限不足"), .userStarted, nil] {
+            let link = ProbeFixture()
+            let probe = VoiceProbe(link)
+            precondition(link.opens == 0 && link.closes == 0 && link.onEvent == nil)
+            var notes = [String]()
+            let options = VoiceModels(live: "gpt-realtime-1.5", captions: false)
+            for _ in 0..<2 {
+                try probe.run(key: "offline-fixture", voice: "sage", style: "沉静", speed: 1.25,
+                              silenceMS: 1000, options: options) { notes.append($0) }
+            }
+            precondition(link.opens == 1 && notes.isEmpty)
+            let late = link.onEvent
+            if let event { link.onEvent?(event) } else { probe.stop() }
+            late?(.ready)
+            probe.stop()
+            precondition(link.opens == 1 && link.closes == 1 && link.onEvent == nil)
+            if let event {
+                let expected = event == .ready ? options.live : (event == .userStarted ? "意外" : "权限")
+                precondition(notes.count == 1 && notes[0].contains(expected))
+            } else { precondition(notes.isEmpty) }
+        }
+        let link = ProbeFixture()
+        link.reject = true
+        let probe = VoiceProbe(link)
+        do {
+            try probe.run(key: "offline-fixture", voice: "sage", style: "沉静", speed: 1.25, silenceMS: 1000,
+                          options: VoiceModels(live: "gpt-realtime-1.5", captions: false)) { _ in preconditionFailure() }
+            preconditionFailure("Connection errors must reach the settings panel")
+        } catch is AssistantIssue {}
+        precondition(link.opens == 1 && link.closes == 1 && link.onEvent == nil)
+    }
+
     @MainActor static func main() throws {
+        try probe()
         let socket = LiveSocket()
         do {
             try socket.connect(key:"", voice:"marin", style:"", speed:1)
@@ -271,6 +355,7 @@ import Foundation
             precondition((try? LiveWire.append(bytes)) == nil)
         }
         try settings()
+        try optionalCaptions()
         try conversation()
         try interruption()
         try lateEvents()
@@ -295,6 +380,6 @@ import Foundation
             } catch is AssistantIssue {}
             precondition(box.take() == nil)
         }
-        print("通过 · 实时通话、项目摘录、三档停顿、迟到字幕、过期语音检测、打断、串行队列、长度上限与错误脱敏（离线）")
+        print("通过 · 无录音连接测试、取消与去重、实时通话、项目摘录、三档停顿、字幕开关、迟到字幕、过期语音检测、打断、串行队列、长度上限与错误脱敏（离线）")
     }
 }
