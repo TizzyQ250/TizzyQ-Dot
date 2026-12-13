@@ -1,0 +1,43 @@
+name: Build verified installation ZIP
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag with a draft and SHA-256 in its notes"
+        required: true
+        type: string
+        default: v3.6.0
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.repository == 'TizzyQ250/TizzyQ-Dot' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Package the tagged tree without running its code
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/project"
+          python3 .github/release/package.py "$TAG" "$RUNNER_TEMP/project"
+      - name: Verify digest and attach to an existing draft
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          release="$(gh release view "$TAG" --json isDraft,tagName,body)"
+          jq -e --arg tag "$TAG" '.isDraft and .tagName == $tag' <<<"$release" >/dev/null
+          files=("$RUNNER_TEMP"/project/*.zip)
+          test "${#files[@]}" = 1
+          sum="$(sha256sum "${files[0]}" | cut -d' ' -f1)"
+          jq -e --arg sum "$sum" '.body | contains($sum)' <<<"$release" >/dev/null
+          gh release upload "$TAG" "${files[0]}"
